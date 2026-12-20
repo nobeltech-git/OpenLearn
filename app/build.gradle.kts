@@ -58,6 +58,11 @@ android {
     }
 
     packaging {
+        // DEX is stored uncompressed by default on minSdk 28+; compressing it keeps
+        // every APK well under 25 MB, which fits GitHub's 25 MB web-upload limit.
+        dex {
+            useLegacyPackaging = true
+        }
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
@@ -78,9 +83,6 @@ dependencies {
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.ui.graphics)
-    implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.compose.foundation)
     implementation(libs.androidx.compose.material3)
-
-    debugImplementation(libs.androidx.compose.ui.tooling)
 }

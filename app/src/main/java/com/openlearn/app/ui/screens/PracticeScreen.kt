@@ -1,6 +1,5 @@
 package com.openlearn.app.ui.screens
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -20,6 +19,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -31,17 +31,20 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.openlearn.app.i18n.Strings
 import com.openlearn.app.model.Course
 import com.openlearn.app.state.AppViewModel
 import com.openlearn.app.state.UiState
-import com.openlearn.app.ui.components.InfoCard
-import com.openlearn.app.ui.components.PrimaryButton
+import com.openlearn.app.ui.components.ChunkyButton
+import com.openlearn.app.ui.components.IconBubble
+import com.openlearn.app.ui.components.PlayCard
 import com.openlearn.app.ui.components.SectionTitle
+import com.openlearn.app.ui.icons.AppIcons
+import com.openlearn.app.ui.theme.LocalBrand
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -52,6 +55,7 @@ fun PracticeScreen(
     t: Strings,
     viewModel: AppViewModel,
 ) {
+    val brand = LocalBrand.current
     val progress = state.progress
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -105,88 +109,104 @@ fun PracticeScreen(
             }
 
             item(key = "practice_hero") {
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(32.dp),
-                    color = MaterialTheme.colorScheme.primaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                PlayCard(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .animateItem(),
+                    shape = RoundedCornerShape(30.dp),
+                    containerColor = brand.violetSoft,
+                    contentColor = brand.onVioletSoft,
+                    borderColor = Color.Transparent,
+                    lipColor = brand.violet.copy(alpha = 0.35f),
+                    contentPadding = PaddingValues(20.dp),
                 ) {
-                    Column(modifier = Modifier.padding(20.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(
-                                modifier = Modifier
-                                    .size(54.dp)
-                                    .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.7f), CircleShape),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Text("🧠", fontSize = 27.sp)
-                            }
-                            Spacer(Modifier.width(12.dp))
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = t.smartReviewTitle,
-                                    style = MaterialTheme.typography.titleLarge,
-                                    fontWeight = FontWeight.Black,
-                                )
-                                Text(
-                                    text = t.lessonsCount(progress.completed.size) + " · " + t.streakDays(progress.streak),
-                                    style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f),
-                                )
-                            }
-                        }
-                        Spacer(Modifier.height(12.dp))
-                        Text(
-                            text = t.smartReviewDesc,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.9f),
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        IconBubble(
+                            icon = AppIcons.Practice,
+                            containerColor = brand.violet,
+                            contentColor = Color.White,
+                            size = 56.dp,
+                            iconSize = 28.dp,
                         )
-                        Spacer(Modifier.height(16.dp))
-                        PrimaryButton(
-                            text = t.startReview,
-                            emoji = "✨",
-                            enabled = canPractice,
-                            onClick = {
-                                val started = viewModel.startSmartReview()
-                                if (!started) {
-                                    scope.launch { snackbarHostState.showSnackbar(t.reviewNeedsLesson) }
-                                }
-                            },
-                        )
-                        if (!canPractice) {
-                            Spacer(Modifier.height(10.dp))
+                        Spacer(Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = t.reviewNeedsLesson,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f),
+                                text = t.smartReviewTitle,
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.Black,
+                                color = brand.onVioletSoft,
+                            )
+                            Spacer(Modifier.height(2.dp))
+                            Text(
+                                text = t.lessonsCount(progress.completed.size) + " · " + t.streakDays(progress.streak),
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = brand.onVioletSoft.copy(alpha = 0.78f),
                             )
                         }
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    Text(
+                        text = t.smartReviewDesc,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = brand.onVioletSoft.copy(alpha = 0.9f),
+                    )
+                    Spacer(Modifier.height(16.dp))
+                    ChunkyButton(
+                        text = t.startReview,
+                        icon = AppIcons.Play,
+                        enabled = canPractice,
+                        onClick = {
+                            val started = viewModel.startSmartReview()
+                            if (!started) {
+                                scope.launch { snackbarHostState.showSnackbar(t.reviewNeedsLesson) }
+                            }
+                        },
+                        containerColor = brand.violet,
+                        contentColor = Color.White,
+                        shadowColor = brand.violetDark,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    if (!canPractice) {
+                        Spacer(Modifier.height(10.dp))
+                        Text(
+                            text = t.reviewNeedsLesson,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = brand.onVioletSoft.copy(alpha = 0.85f),
+                        )
                     }
                 }
             }
 
             item(key = "practice_stats") {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .animateItem(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     PracticeStat(
-                        emoji = "🎯",
+                        icon = AppIcons.Target,
                         value = accuracy?.let { "$it%" } ?: "—",
                         label = t.accuracy,
+                        iconColor = brand.sky,
+                        bubbleColor = brand.skySoft,
                         modifier = Modifier.weight(1f),
                     )
                     PracticeStat(
-                        emoji = "⚠️",
+                        icon = AppIcons.Bolt,
                         value = mistakeItems.size.toString(),
                         label = t.weakWordsShort,
+                        iconColor = brand.orange,
+                        bubbleColor = brand.orangeSoft,
                         modifier = Modifier.weight(1f),
                     )
                     PracticeStat(
-                        emoji = "📚",
+                        icon = AppIcons.Book,
                         value = learnedItems.size.toString(),
                         label = t.learnedShort,
+                        iconColor = brand.green,
+                        bubbleColor = brand.greenSoft,
                         modifier = Modifier.weight(1f),
                     )
                 }
@@ -204,72 +224,75 @@ fun PracticeScreen(
                     )
                     Spacer(Modifier.height(10.dp))
                     if (mistakeItems.isEmpty()) {
-                        Surface(
+                        PlayCard(
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(26.dp),
-                            color = MaterialTheme.colorScheme.surfaceContainerLow,
+                            shape = RoundedCornerShape(24.dp),
+                            contentPadding = PaddingValues(16.dp),
                         ) {
-                            Row(
-                                modifier = Modifier.padding(18.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Text("✅", fontSize = 24.sp)
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                IconBubble(
+                                    icon = AppIcons.CheckCircle,
+                                    containerColor = brand.greenSoft,
+                                    contentColor = brand.green,
+                                    size = 42.dp,
+                                    iconSize = 22.dp,
+                                )
                                 Spacer(Modifier.width(12.dp))
                                 Text(
                                     text = t.noMistakes,
                                     style = MaterialTheme.typography.bodyLarge,
-                                    fontWeight = FontWeight.SemiBold,
+                                    fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.onSurface,
                                 )
                             }
                         }
                     } else {
-                        Surface(
+                        PlayCard(
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(28.dp),
-                            color = MaterialTheme.colorScheme.surfaceContainerLow,
+                            shape = RoundedCornerShape(26.dp),
+                            contentPadding = PaddingValues(vertical = 4.dp),
                         ) {
-                            Column(modifier = Modifier.padding(vertical = 4.dp)) {
-                                mistakeItems.forEachIndexed { index, (item, count) ->
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(horizontal = 16.dp, vertical = 11.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                    ) {
-                                        Column(modifier = Modifier.weight(1f)) {
-                                            Text(
-                                                text = item.en,
-                                                style = MaterialTheme.typography.titleMedium,
-                                                fontWeight = FontWeight.ExtraBold,
-                                                color = MaterialTheme.colorScheme.onSurface,
-                                            )
-                                            Text(
-                                                text = item.native,
-                                                style = MaterialTheme.typography.bodyMedium,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            )
-                                        }
-                                        Spacer(Modifier.width(10.dp))
-                                        Surface(
-                                            shape = CircleShape,
-                                            color = MaterialTheme.colorScheme.errorContainer,
-                                            contentColor = MaterialTheme.colorScheme.onErrorContainer,
-                                        ) {
-                                            Text(
-                                                text = "×$count",
-                                                style = MaterialTheme.typography.labelLarge,
-                                                fontWeight = FontWeight.Black,
-                                                modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
-                                            )
-                                        }
-                                    }
-                                    if (index != mistakeItems.lastIndex) {
-                                        HorizontalDivider(
-                                            modifier = Modifier.padding(horizontal = 16.dp),
-                                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+                            mistakeItems.forEachIndexed { index, (item, count) ->
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 16.dp, vertical = 11.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    LanguageTag(languageCode = course.targetLanguage)
+                                    Spacer(Modifier.width(10.dp))
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = item.target,
+                                            style = MaterialTheme.typography.titleMedium,
+                                            fontWeight = FontWeight.ExtraBold,
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                        )
+                                        Text(
+                                            text = item.native,
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         )
                                     }
+                                    Spacer(Modifier.width(10.dp))
+                                    Surface(
+                                        shape = CircleShape,
+                                        color = brand.redSoft,
+                                        contentColor = brand.onRedSoft,
+                                    ) {
+                                        Text(
+                                            text = "×$count",
+                                            style = MaterialTheme.typography.labelLarge,
+                                            fontWeight = FontWeight.Black,
+                                            modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
+                                        )
+                                    }
+                                }
+                                if (index != mistakeItems.lastIndex) {
+                                    HorizontalDivider(
+                                        modifier = Modifier.padding(horizontal = 16.dp),
+                                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+                                    )
                                 }
                             }
                         }
@@ -284,51 +307,48 @@ fun PracticeScreen(
                         trailing = { CountChip(t.wordsN(learnedItems.size)) },
                     )
                     Spacer(Modifier.height(10.dp))
-                    Surface(
+                    PlayCard(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(28.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        shape = RoundedCornerShape(26.dp),
+                        contentPadding = PaddingValues(14.dp),
                     ) {
                         if (learnedItems.isEmpty()) {
                             Text(
                                 text = t.reviewNeedsLesson,
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(18.dp),
                             )
                         } else {
                             val shown = learnedItems.take(30)
                             FlowRow(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(14.dp),
+                                modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 verticalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
                                 shown.forEach { item ->
                                     Surface(
-                                        shape = RoundedCornerShape(14.dp),
-                                        color = MaterialTheme.colorScheme.secondaryContainer,
-                                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                                        shape = RoundedCornerShape(13.dp),
+                                        color = brand.skySoft,
+                                        contentColor = brand.onSkySoft,
                                     ) {
                                         Text(
-                                            text = item.en,
+                                            text = item.target,
                                             style = MaterialTheme.typography.labelLarge,
-                                            fontWeight = FontWeight.Bold,
+                                            fontWeight = FontWeight.ExtraBold,
                                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                                         )
                                     }
                                 }
                                 if (learnedItems.size > shown.size) {
                                     Surface(
-                                        shape = RoundedCornerShape(14.dp),
-                                        color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                                        shape = RoundedCornerShape(13.dp),
+                                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
                                         contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                                     ) {
                                         Text(
                                             text = "+${learnedItems.size - shown.size} ${t.moreWords}",
                                             style = MaterialTheme.typography.labelLarge,
-                                            fontWeight = FontWeight.Bold,
+                                            fontWeight = FontWeight.ExtraBold,
                                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                                         )
                                     }
@@ -340,72 +360,70 @@ fun PracticeScreen(
             }
 
             item(key = "practice_history") {
-                InfoCard {
+                PlayCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(26.dp),
+                    contentPadding = PaddingValues(18.dp),
+                ) {
                     Text(
                         text = t.practiceHistoryTitle,
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.ExtraBold,
                         color = MaterialTheme.colorScheme.onSurface,
                     )
-                    Spacer(Modifier.height(12.dp))
+                    Spacer(Modifier.height(14.dp))
                     Row(modifier = Modifier.fillMaxWidth()) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text("✅", fontSize = 20.sp)
-                            Spacer(Modifier.height(4.dp))
-                            Text(
-                                text = "${progress.correctAnswers} / ${progress.totalAnswers}",
-                                style = MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.Black,
-                                color = MaterialTheme.colorScheme.onSurface,
-                            )
-                            Text(
-                                text = t.successfulAnswers,
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text("🌟", fontSize = 20.sp)
-                            Spacer(Modifier.height(4.dp))
-                            Text(
-                                text = progress.perfectLessons.toString(),
-                                style = MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.Black,
-                                color = MaterialTheme.colorScheme.onSurface,
-                            )
-                            Text(
-                                text = t.perfectLessonsLabel,
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
+                        HistoryStat(
+                            icon = AppIcons.CheckCircle,
+                            iconColor = brand.green,
+                            bubbleColor = brand.greenSoft,
+                            value = "${progress.correctAnswers} / ${progress.totalAnswers}",
+                            label = t.successfulAnswers,
+                            modifier = Modifier.weight(1f),
+                        )
+                        HistoryStat(
+                            icon = AppIcons.Star,
+                            iconColor = brand.yellowDark,
+                            bubbleColor = brand.yellowSoft,
+                            value = progress.perfectLessons.toString(),
+                            label = t.perfectLessonsLabel,
+                            modifier = Modifier.weight(1f),
+                        )
                     }
                 }
             }
 
             item(key = "practice_tip") {
-                Surface(
+                PlayCard(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(28.dp),
-                    color = MaterialTheme.colorScheme.tertiaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                    shape = RoundedCornerShape(26.dp),
+                    containerColor = brand.yellowSoft,
+                    contentColor = brand.onYellowSoft,
+                    borderColor = Color.Transparent,
+                    lipColor = brand.yellow.copy(alpha = 0.45f),
+                    contentPadding = PaddingValues(16.dp),
                 ) {
-                    Row(
-                        modifier = Modifier.padding(18.dp),
-                        verticalAlignment = Alignment.Top,
-                    ) {
-                        Text("💡", fontSize = 24.sp)
+                    Row(verticalAlignment = Alignment.Top) {
+                        IconBubble(
+                            icon = AppIcons.Bulb,
+                            containerColor = brand.yellow.copy(alpha = 0.3f),
+                            contentColor = brand.onYellowSoft,
+                            size = 44.dp,
+                            iconSize = 24.dp,
+                        )
                         Spacer(Modifier.width(12.dp))
                         Column {
                             Text(
                                 text = t.practiceTipTitle,
                                 style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.ExtraBold,
+                                fontWeight = FontWeight.Black,
+                                color = brand.onYellowSoft,
                             )
                             Spacer(Modifier.height(3.dp))
                             Text(
                                 text = t.practiceTip,
                                 style = MaterialTheme.typography.bodyMedium,
+                                color = brand.onYellowSoft.copy(alpha = 0.9f),
                             )
                         }
                     }
@@ -424,29 +442,36 @@ fun PracticeScreen(
 
 @Composable
 private fun PracticeStat(
-    emoji: String,
+    icon: ImageVector,
     value: String,
     label: String,
+    iconColor: Color,
+    bubbleColor: Color,
     modifier: Modifier = Modifier,
-    container: Color = MaterialTheme.colorScheme.surfaceContainerLow,
-    content: Color = MaterialTheme.colorScheme.onSurface,
 ) {
-    Surface(
+    PlayCard(
         modifier = modifier,
-        shape = RoundedCornerShape(24.dp),
-        color = container,
-        contentColor = content,
+        shape = RoundedCornerShape(22.dp),
+        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 12.dp),
+        lip = 4.dp,
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 6.dp, vertical = 13.dp),
+            modifier = Modifier.fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text(emoji, fontSize = 18.sp)
-            Spacer(Modifier.height(3.dp))
+            IconBubble(
+                icon = icon,
+                containerColor = bubbleColor,
+                contentColor = iconColor,
+                size = 36.dp,
+                iconSize = 19.dp,
+            )
+            Spacer(Modifier.height(7.dp))
             Text(
                 text = value,
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Black,
+                color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
             )
             Text(
@@ -454,7 +479,43 @@ private fun PracticeStat(
                 style = MaterialTheme.typography.labelSmall,
                 textAlign = TextAlign.Center,
                 maxLines = 2,
-                color = content.copy(alpha = 0.75f),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+private fun HistoryStat(
+    icon: ImageVector,
+    iconColor: Color,
+    bubbleColor: Color,
+    value: String,
+    label: String,
+    modifier: Modifier = Modifier,
+) {
+    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
+        IconBubble(
+            icon = icon,
+            containerColor = bubbleColor,
+            contentColor = iconColor,
+            size = 40.dp,
+            iconSize = 21.dp,
+        )
+        Spacer(Modifier.width(10.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = value,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Black,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+            )
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
             )
         }
     }
@@ -466,7 +527,6 @@ private fun CountChip(text: String) {
         shape = CircleShape,
         color = MaterialTheme.colorScheme.secondaryContainer,
         contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-        border = BorderStroke(1.dp, Color.Transparent),
     ) {
         Text(
             text = text,

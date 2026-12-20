@@ -3,9 +3,10 @@
 import org.json.JSONArray
 import org.json.JSONObject
 
+/** A bilingual vocabulary item. [target] is in the language being learned, [native] in the learner's language. */
 data class Item(
     val id: String,
-    val en: String,
+    val target: String,
     val native: String,
 )
 
@@ -24,12 +25,12 @@ data class Lesson(
     val exercises: List<Exercise>,
 )
 
+/** Named CourseUnit (not Unit) so it never shadows kotlin.Unit. */
 data class CourseUnit(
     val id: String,
     val levelId: String,
     val number: Int,
     val title: String,
-    val emoji: String,
     val colorIndex: Int,
     val items: List<Item>,
     val lessons: List<Lesson>,
@@ -52,7 +53,12 @@ data class FlatLesson(
 )
 
 data class Course(
-    val language: String,
+    val id: String,
+    val uiLanguage: String,
+    val targetLanguage: String,
+    val nativeLanguage: String,
+    val targetName: String,
+    val nativeName: String,
     val totalLessons: Int,
     val levels: List<Level>,
     val units: List<CourseUnit>,
@@ -104,7 +110,7 @@ fun parseCourse(json: String): Course {
         val items = u.getJSONArray("items").objects().map { i ->
             Item(
                 id = i.getString("id"),
-                en = i.getString("en"),
+                target = i.getString("target"),
                 native = i.getString("native"),
             )
         }
@@ -133,14 +139,18 @@ fun parseCourse(json: String): Course {
             levelId = u.getString("levelId"),
             number = u.getInt("number"),
             title = u.getString("title"),
-            emoji = u.getString("emoji"),
             colorIndex = u.getInt("colorIndex"),
             items = items,
             lessons = lessons,
         )
     }
     return Course(
-        language = root.getString("language"),
+        id = root.getString("id"),
+        uiLanguage = root.getString("uiLanguage"),
+        targetLanguage = root.getString("targetLanguage"),
+        nativeLanguage = root.getString("nativeLanguage"),
+        targetName = root.getString("targetName"),
+        nativeName = root.getString("nativeName"),
         totalLessons = root.getInt("totalLessons"),
         levels = levels,
         units = units,

@@ -3,11 +3,10 @@ package com.openlearn.app.ui.screens
 import android.content.Context
 import android.speech.tts.TextToSpeech
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,13 +16,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -40,8 +34,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.openlearn.app.data.ExerciseEngine
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.openlearn.app.i18n.Strings
 import com.openlearn.app.model.Course
 import com.openlearn.app.model.Exercise
@@ -51,15 +45,29 @@ import com.openlearn.app.state.LessonPhase
 import com.openlearn.app.state.LessonRun
 import com.openlearn.app.state.Tab
 import com.openlearn.app.state.UiState
-import com.openlearn.app.ui.components.WavyProgress
+import com.openlearn.app.ui.components.AnimatedProgressBar
+import com.openlearn.app.ui.components.ChunkyButton
+import com.openlearn.app.ui.components.CircleIconButton
+import com.openlearn.app.ui.components.IconBubble
+import com.openlearn.app.ui.components.PlayCard
+import com.openlearn.app.ui.components.StatPill
+import com.openlearn.app.ui.icons.AppIcons
+import com.openlearn.app.ui.theme.LocalBrand
 import java.util.Locale
 
-/** Small wrapper around Android's offline TextToSpeech engine. */
-class TtsController(context: Context) {
+/** Small wrapper around Android's offline TextToSpeech engine, tuned to the course language. */
+class TtsController(context: Context, private val languageTag: String) {
     private var engine: TextToSpeech? = null
     private var ready = false
     private var pending: String? = null
     private var closed = false
+
+    private fun localeFor(tag: String): Locale = when (tag) {
+        "en" -> Locale.US
+        "pl" -> Locale("pl", "PL")
+        "ru" -> Locale("ru", "RU")
+        else -> Locale.getDefault()
+    }
 
     init {
         engine = TextToSpeech(context.applicationContext) { status ->
@@ -67,9 +75,10 @@ class TtsController(context: Context) {
                 val tts = engine
                 if (tts != null) {
                     try {
-                        val result = tts.setLanguage(Locale.US)
+                        val preferred = localeFor(languageTag)
+                        val result = tts.setLanguage(preferred)
                         if (result == TextToSpeech.LANG_MISSING_DATA || result == TextToSpeech.LANG_NOT_SUPPORTED) {
-                            tts.setLanguage(Locale.UK)
+                            tts.setLanguage(Locale.getDefault())
                         }
                         tts.setSpeechRate(0.9f)
                         tts.setPitch(1.0f)
@@ -112,9 +121,9 @@ class TtsController(context: Context) {
 }
 
 @Composable
-fun rememberTtsController(): TtsController {
+fun rememberTtsController(languageTag: String): TtsController {
     val context = LocalContext.current
-    val controller = remember { TtsController(context) }
+    val controller = remember(languageTag) { TtsController(context, languageTag) }
     DisposableEffect(controller) {
         onDispose { controller.shutdown() }
     }
@@ -162,7 +171,7 @@ fun LessonScreen(
 
     val total = run.lesson.exercises.size.coerceAtLeast(1)
     val exercise = run.lesson.exercises.getOrNull(run.index)
-    val pool = remember(course.language, run.lesson.id, run.lesson.poolItemIds) {
+    val pool = remember(course.id, run.lesson.id, run.lesson.poolItemIds) {
         viewModel.poolItems(run.lesson.poolItemIds)
     }
     val onSubmit: (Boolean, String?) -> Unit = { correct, itemId ->
@@ -234,9 +243,9 @@ private fun ExerciseHost(
     onContinue: () -> Unit,
     onMatchMistake: (String?) -> Unit,
 ) {
-    val seed = ExerciseEngine.seedFor(run.lesson.id, run.index, 11)
+    val seed = com.openlearn.app.data.ExerciseEngine.seedFor(run.lesson.id, run.index, 11)
     when (exercise.type) {
-        "choice_native", "choice_english" -> {
+        "choice_native", "choice_target" -> {
             val target = course.itemsById[exercise.itemId]
             if (target == null) {
                 MissingExercise(run, t, onContinue)
@@ -248,6 +257,8 @@ private fun ExerciseHost(
                     seed = seed,
                     run = run,
                     t = t,
+                    targetLang = course.targetLanguage,
+                    nativeLang = course.nativeLanguage,
                     onSubmit = onSubmit,
                     onContinue = onContinue,
                 )
@@ -264,6 +275,7 @@ private fun ExerciseHost(
                     seed = seed,
                     run = run,
                     t = t,
+                    targetLang = course.targetLanguage,
                     onSubmit = onSubmit,
                     onContinue = onContinue,
                 )
@@ -280,6 +292,7 @@ private fun ExerciseHost(
                     seed = seed,
                     run = run,
                     t = t,
+                    nativeLang = course.nativeLanguage,
                     onSubmit = onSubmit,
                     onContinue = onContinue,
                 )
@@ -294,6 +307,8 @@ private fun ExerciseHost(
                     target = target,
                     run = run,
                     t = t,
+                    targetLang = course.targetLanguage,
+                    nativeLang = course.nativeLanguage,
                     onSubmit = onSubmit,
                     onContinue = onContinue,
                 )
@@ -330,103 +345,104 @@ private fun MissingExercise(run: LessonRun, t: Strings, onContinue: () -> Unit) 
     ) {
         Text(t.loadErrorTitle, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(16.dp))
-        Button(onClick = onContinue, shape = CircleShape) { Text(t.continueBtn) }
+        ChunkyButton(
+            text = t.continueBtn,
+            onClick = onContinue,
+            modifier = Modifier.fillMaxWidth(),
+        )
     }
 }
 
 @Composable
 fun LessonTopBar(progress: Float, hearts: Int, onClose: () -> Unit) {
-    val animated by animateFloatAsState(
-        targetValue = progress.coerceIn(0f, 1f),
-        animationSpec = spring(dampingRatio = 0.8f, stiffness = 220f),
-        label = "lessonProgress",
-    )
+    val brand = LocalBrand.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Surface(
+        CircleIconButton(
+            icon = AppIcons.Close,
+            contentDescription = null,
             onClick = onClose,
-            shape = CircleShape,
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            contentColor = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.size(44.dp),
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Text("✕", fontSize = 17.sp, fontWeight = FontWeight.Black)
-            }
-        }
-        Spacer(Modifier.width(14.dp))
-        WavyProgress(
-            progress = animated,
+            size = 44.dp,
+        )
+        Spacer(Modifier.width(12.dp))
+        AnimatedProgressBar(
+            progress = progress,
             modifier = Modifier.weight(1f),
             color = MaterialTheme.colorScheme.primary,
             trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+            height = 16.dp,
         )
-        Spacer(Modifier.width(14.dp))
-        Surface(
-            shape = CircleShape,
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            contentColor = MaterialTheme.colorScheme.onSurface,
-        ) {
-            Row(
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(if (hearts > 0) "❤️" else "💔", fontSize = 16.sp)
-                Spacer(Modifier.width(5.dp))
-                Text(
-                    text = hearts.toString(),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Black,
-                    color = if (hearts <= 1) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
-                )
-            }
-        }
+        Spacer(Modifier.width(12.dp))
+        StatPill(
+            icon = AppIcons.Heart,
+            value = hearts.toString(),
+            iconColor = if (hearts <= 1) brand.red else brand.rose,
+            compact = true,
+        )
     }
 }
 
 @Composable
 private fun ExitLessonDialog(t: Strings, onDismiss: () -> Unit, onExit: () -> Unit) {
-    AlertDialog(
+    val brand = LocalBrand.current
+    Dialog(
         onDismissRequest = onDismiss,
-        icon = { Text("🚪", fontSize = 30.sp) },
-        title = {
-            Text(
-                text = t.exitLessonTitle,
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.ExtraBold,
-                textAlign = TextAlign.Center,
-            )
-        },
-        text = {
-            Text(
-                text = t.exitLessonText,
-                style = MaterialTheme.typography.bodyLarge,
-                textAlign = TextAlign.Center,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        },
-        confirmButton = {
-            Button(
-                onClick = onExit,
-                shape = CircleShape,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.error,
-                    contentColor = MaterialTheme.colorScheme.onError,
-                ),
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        Box(modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp)) {
+            PlayCard(
+                shape = RoundedCornerShape(30.dp),
+                lip = 6.dp,
+                contentPadding = PaddingValues(24.dp),
+                containerColor = MaterialTheme.colorScheme.surface,
             ) {
-                Text(t.exit, fontWeight = FontWeight.ExtraBold)
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    IconBubble(
+                        icon = AppIcons.Close,
+                        containerColor = brand.redSoft,
+                        contentColor = brand.onRedSoft,
+                        size = 68.dp,
+                        iconSize = 34.dp,
+                    )
+                    Spacer(Modifier.height(14.dp))
+                    Text(
+                        text = t.exitLessonTitle,
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Black,
+                        textAlign = TextAlign.Center,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        text = t.exitLessonText,
+                        style = MaterialTheme.typography.bodyLarge,
+                        textAlign = TextAlign.Center,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(Modifier.height(20.dp))
+                    ChunkyButton(
+                        text = t.stay,
+                        onClick = onDismiss,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    TextButton(
+                        onClick = onExit,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(
+                            text = t.exit,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
+                }
             }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(t.stay, fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.onSurface)
-            }
-        },
-        shape = RoundedCornerShape(32.dp),
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-    )
+        }
+    }
 }

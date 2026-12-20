@@ -1,7 +1,28 @@
 package com.openlearn.app.ui.screens
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,6 +36,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -24,6 +46,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -39,7 +62,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -54,13 +83,66 @@ import com.openlearn.app.i18n.Strings
 import com.openlearn.app.model.Item
 import com.openlearn.app.state.LessonPhase
 import com.openlearn.app.state.LessonRun
-import com.openlearn.app.ui.components.PrimaryButton
+import com.openlearn.app.ui.components.ChunkyButton
+import com.openlearn.app.ui.components.CircleIconButton
+import com.openlearn.app.ui.components.PlayCard
+import com.openlearn.app.ui.components.TinyBadge
+import com.openlearn.app.ui.icons.AppIcons
+import com.openlearn.app.ui.theme.LocalBrand
 import kotlinx.coroutines.delay
 import kotlin.random.Random
 
 enum class OptionVisual { IDLE, SELECTED, CORRECT, WRONG, DIMMED }
 
-private fun nativeFlag(t: Strings): String = if (t.lang == "pl") "🇵🇱" else "🇷🇺"
+@Composable
+private fun languageColors(lang: String): Pair<Color, Color> {
+    val b = LocalBrand.current
+    return when (lang) {
+        "en" -> b.skySoft to b.onSkySoft
+        "pl" -> b.roseSoft to b.onRoseSoft
+        else -> b.violetSoft to b.onVioletSoft
+    }
+}
+
+/** Small coloured tag with the language code of the prompt, e.g. "EN" or "RU". */
+@Composable
+fun LanguageTag(
+    languageCode: String,
+    modifier: Modifier = Modifier,
+) {
+    val (container, content) = languageColors(languageCode)
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(9.dp))
+            .background(container)
+            .padding(horizontal = 9.dp, vertical = 4.dp),
+    ) {
+        Text(
+            text = languageCode.uppercase(),
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.Black,
+            color = content,
+            letterSpacing = 1.sp,
+        )
+    }
+}
+
+/** Wobbles horizontally three times whenever [key] changes to a non-null value. */
+@Composable
+private fun Modifier.shakeOn(key: Any?): Modifier {
+    val shift = remember { Animatable(0f) }
+    LaunchedEffect(key) {
+        if (key != null) {
+            shift.snapTo(0f)
+            repeat(3) {
+                shift.animateTo(-9f, animationSpec = tween(45))
+                shift.animateTo(9f, animationSpec = tween(45))
+            }
+            shift.animateTo(0f, animationSpec = tween(45))
+        }
+    }
+    return graphicsLayer { translationX = shift.value }
+}
 
 @Composable
 fun ExerciseScaffold(
@@ -75,6 +157,7 @@ fun ExerciseScaffold(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val phase = run.phase
+    val showFeedback = phase == LessonPhase.CORRECT || phase == LessonPhase.WRONG
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -88,27 +171,66 @@ fun ExerciseScaffold(
                 .padding(top = 4.dp, bottom = 18.dp),
         ) {
             QuestionHeader(run, t)
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(12.dp))
             content()
         }
-        when (phase) {
-            LessonPhase.ANSWERING -> {
-                if (showCheckBar) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 20.dp, vertical = 10.dp),
-                    ) {
-                        PrimaryButton(
-                            text = t.check,
-                            emoji = "✓",
-                            onClick = onCheck,
-                            enabled = canCheck,
-                        )
-                    }
+        ExerciseBottomBar(
+            showFeedback = showFeedback,
+            showCheckBar = showCheckBar,
+            canCheck = canCheck,
+            onCheck = onCheck,
+            run = run,
+            t = t,
+            answerLine = answerLine,
+            correctTitle = correctTitle,
+            onContinue = onContinue,
+        )
+    }
+}
+
+@Composable
+private fun ExerciseBottomBar(
+    showFeedback: Boolean,
+    showCheckBar: Boolean,
+    canCheck: Boolean,
+    onCheck: () -> Unit,
+    run: LessonRun,
+    t: Strings,
+    answerLine: String?,
+    correctTitle: String?,
+    onContinue: () -> Unit,
+) {
+    Box(
+        modifier = Modifier.fillMaxWidth(),
+        contentAlignment = Alignment.BottomCenter,
+    ) {
+        AnimatedVisibility(
+            visible = !showFeedback,
+            enter = fadeIn(tween(180)) + slideInVertically(tween(220)) { it / 2 },
+            exit = fadeOut(tween(120)) + slideOutVertically(tween(160)) { it / 2 },
+        ) {
+            if (showCheckBar) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp, vertical = 10.dp),
+                ) {
+                    ChunkyButton(
+                        text = t.check,
+                        icon = AppIcons.Check,
+                        onClick = onCheck,
+                        enabled = canCheck,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
                 }
             }
-            LessonPhase.CORRECT, LessonPhase.WRONG -> {
+        }
+        AnimatedVisibility(
+            visible = showFeedback,
+            enter = slideInVertically(spring(dampingRatio = 0.82f, stiffness = 380f)) { it } + fadeIn(tween(160)),
+            exit = fadeOut(tween(120)),
+        ) {
+            if (showFeedback) {
                 FeedbackPanel(
                     run = run,
                     t = t,
@@ -117,14 +239,17 @@ fun ExerciseScaffold(
                     onContinue = onContinue,
                 )
             }
-            else -> Unit
         }
     }
 }
 
 @Composable
 private fun QuestionHeader(run: LessonRun, t: Strings) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    val brand = LocalBrand.current
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         Surface(
             shape = CircleShape,
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -135,6 +260,19 @@ private fun QuestionHeader(run: LessonRun, t: Strings) {
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+            )
+        }
+        Spacer(Modifier.width(8.dp))
+        AnimatedVisibility(
+            visible = run.combo >= 3,
+            enter = scaleIn(spring(dampingRatio = 0.4f, stiffness = 500f)) + fadeIn(tween(150)),
+            exit = scaleOut(tween(120)) + fadeOut(tween(120)),
+        ) {
+            TinyBadge(
+                text = "x${run.combo}",
+                icon = AppIcons.Bolt,
+                containerColor = brand.orange,
+                contentColor = Color.White,
             )
         }
     }
@@ -148,15 +286,27 @@ private fun FeedbackPanel(
     correctTitle: String?,
     onContinue: () -> Unit,
 ) {
+    val brand = LocalBrand.current
+    val haptics = LocalHapticFeedback.current
     val correct = run.phase == LessonPhase.CORRECT
-    val panelColor = if (correct) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.errorContainer
-    val contentColor = if (correct) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onErrorContainer
-    val accentColor = if (correct) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
-    val accentContent = if (correct) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onError
+    val panelColor = if (correct) brand.greenSoft else brand.redSoft
+    val contentColor = if (correct) brand.onGreenSoft else brand.onRedSoft
+    val accent = if (correct) brand.green else brand.red
+    val accentLip = if (correct) brand.greenDark else brand.redDark
+
+    val pop = remember { Animatable(0.4f) }
+    LaunchedEffect(correct) {
+        pop.animateTo(1f, animationSpec = spring(dampingRatio = 0.4f, stiffness = 420f))
+    }
+    LaunchedEffect(Unit) {
+        haptics.performHapticFeedback(
+            if (correct) HapticFeedbackType.Confirm else HapticFeedbackType.Reject,
+        )
+    }
 
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp),
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
         color = panelColor,
         contentColor = contentColor,
     ) {
@@ -170,14 +320,15 @@ private fun FeedbackPanel(
                 Box(
                     modifier = Modifier
                         .size(46.dp)
-                        .background(accentColor, CircleShape),
+                        .scale(pop.value)
+                        .background(accent, CircleShape),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(
-                        text = if (correct) "✓" else "✕",
-                        color = accentContent,
-                        fontWeight = FontWeight.Black,
-                        fontSize = 22.sp,
+                    Icon(
+                        imageVector = if (correct) AppIcons.Check else AppIcons.Close,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(26.dp),
                     )
                 }
                 Spacer(Modifier.width(12.dp))
@@ -210,48 +361,66 @@ private fun FeedbackPanel(
                 }
             }
             Spacer(Modifier.height(14.dp))
-            PrimaryButton(
+            ChunkyButton(
                 text = t.continueBtn,
-                emoji = "→",
+                trailingIcon = AppIcons.ArrowRight,
                 onClick = onContinue,
-                containerColor = accentColor,
-                contentColor = accentContent,
+                containerColor = accent,
+                contentColor = Color.White,
+                shadowColor = accentLip,
+                modifier = Modifier.fillMaxWidth(),
             )
         }
     }
 }
 
+/** Big white prompt card with a coloured language tag and an optional speaker button. */
 @Composable
 fun PromptCard(
     text: String,
-    emoji: String,
+    languageCode: String,
     modifier: Modifier = Modifier,
+    onSpeak: (() -> Unit)? = null,
 ) {
-    Surface(
+    val brand = LocalBrand.current
+    PlayCard(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(30.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        shape = RoundedCornerShape(26.dp),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(18.dp),
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 22.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Text(emoji, fontSize = 30.sp)
-            Spacer(Modifier.height(8.dp))
-            Text(
-                text = text,
-                style = if (text.length > 26) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Black,
-                color = MaterialTheme.colorScheme.onSurface,
-                textAlign = TextAlign.Center,
-                lineHeight = 32.sp,
-            )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(modifier = Modifier.weight(1f)) {
+                LanguageTag(languageCode)
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    text = text,
+                    style = if (text.length > 26) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Black,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    lineHeight = 32.sp,
+                )
+            }
+            if (onSpeak != null) {
+                Spacer(Modifier.width(12.dp))
+                CircleIconButton(
+                    icon = AppIcons.Speaker,
+                    contentDescription = null,
+                    onClick = onSpeak,
+                    containerColor = brand.skySoft,
+                    contentColor = brand.onSkySoft,
+                    borderColor = Color.Transparent,
+                    lipColor = brand.sky.copy(alpha = 0.4f),
+                    size = 54.dp,
+                )
+            }
         }
     }
 }
 
+/**
+ * Chunky answer option: white card on a soft lip. Becomes sky-blue when selected,
+ * green when correct and red when wrong, with a springy press-down animation.
+ */
 @Composable
 fun OptionCard(
     text: String,
@@ -259,72 +428,112 @@ fun OptionCard(
     enabled: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    minHeight: Dp = 60.dp,
+    minHeight: Dp = 62.dp,
+    shakeKey: Any? = null,
 ) {
+    val brand = LocalBrand.current
+    val shape = RoundedCornerShape(18.dp)
+    val lip = 4.dp
+
     val container = when (visual) {
-        OptionVisual.IDLE -> MaterialTheme.colorScheme.surfaceContainerLow
-        OptionVisual.SELECTED -> MaterialTheme.colorScheme.primaryContainer
-        OptionVisual.CORRECT -> MaterialTheme.colorScheme.primaryContainer
-        OptionVisual.WRONG -> MaterialTheme.colorScheme.errorContainer
+        OptionVisual.IDLE -> MaterialTheme.colorScheme.surface
+        OptionVisual.SELECTED -> brand.skySoft
+        OptionVisual.CORRECT -> brand.greenSoft
+        OptionVisual.WRONG -> brand.redSoft
         OptionVisual.DIMMED -> MaterialTheme.colorScheme.surfaceContainerLow
     }
     val content = when (visual) {
         OptionVisual.IDLE -> MaterialTheme.colorScheme.onSurface
-        OptionVisual.SELECTED -> MaterialTheme.colorScheme.onPrimaryContainer
-        OptionVisual.CORRECT -> MaterialTheme.colorScheme.onPrimaryContainer
-        OptionVisual.WRONG -> MaterialTheme.colorScheme.onErrorContainer
+        OptionVisual.SELECTED -> brand.onSkySoft
+        OptionVisual.CORRECT -> brand.onGreenSoft
+        OptionVisual.WRONG -> brand.onRedSoft
         OptionVisual.DIMMED -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
     }
-    val borderColor = when (visual) {
-        OptionVisual.SELECTED, OptionVisual.CORRECT -> MaterialTheme.colorScheme.primary
-        OptionVisual.WRONG -> MaterialTheme.colorScheme.error
-        else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (visual == OptionVisual.DIMMED) 0.45f else 1f)
+    val border = when (visual) {
+        OptionVisual.IDLE, OptionVisual.DIMMED -> brand.cardBorder
+        OptionVisual.SELECTED -> brand.sky
+        OptionVisual.CORRECT -> brand.green
+        OptionVisual.WRONG -> brand.red
     }
     val borderWidth = when (visual) {
-        OptionVisual.SELECTED, OptionVisual.CORRECT, OptionVisual.WRONG -> 2.5.dp
+        OptionVisual.SELECTED, OptionVisual.CORRECT, OptionVisual.WRONG -> 2.dp
         else -> 1.5.dp
     }
+    val lipColor = when (visual) {
+        OptionVisual.IDLE, OptionVisual.DIMMED -> brand.lip
+        OptionVisual.SELECTED -> brand.sky.copy(alpha = 0.45f)
+        OptionVisual.CORRECT -> brand.green.copy(alpha = 0.45f)
+        OptionVisual.WRONG -> brand.red.copy(alpha = 0.45f)
+    }
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val sink by animateDpAsState(
+        targetValue = if (pressed && enabled) lip else 0.dp,
+        animationSpec = spring(dampingRatio = 0.55f, stiffness = 1100f),
+        label = "optionSink",
+    )
+    val scale by animateFloatAsState(
+        targetValue = if (visual == OptionVisual.SELECTED) 1.015f else 1f,
+        animationSpec = spring(dampingRatio = 0.5f, stiffness = 520f),
+        label = "optionScale",
+    )
+    val shakeModifier = Modifier.shakeOn(shakeKey)
 
-    Surface(
-        onClick = onClick,
-        enabled = enabled,
+    Box(
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = minHeight),
-        shape = RoundedCornerShape(22.dp),
-        color = container,
-        contentColor = content,
-        border = BorderStroke(borderWidth, borderColor),
+            .heightIn(min = minHeight + lip)
+            .scale(scale)
+            .then(shakeModifier),
     ) {
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .padding(top = lip)
+                .background(lipColor, shape),
+        )
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 18.dp, vertical = 14.dp),
+                .heightIn(min = minHeight)
+                .padding(bottom = lip)
+                .offset(y = sink)
+                .clip(shape)
+                .background(container)
+                .border(borderWidth, border, shape)
+                .clickable(
+                    enabled = enabled,
+                    interactionSource = interaction,
+                    indication = null,
+                    onClick = onClick,
+                )
+                .padding(horizontal = 16.dp, vertical = 13.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
                 text = text,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
+                color = content,
                 modifier = Modifier.weight(1f),
                 textAlign = TextAlign.Start,
                 lineHeight = 22.sp,
             )
             if (visual == OptionVisual.CORRECT) {
                 Spacer(Modifier.width(8.dp))
-                Text(
-                    text = "✓",
-                    fontWeight = FontWeight.Black,
-                    fontSize = 19.sp,
-                    color = MaterialTheme.colorScheme.primary,
+                Icon(
+                    imageVector = AppIcons.CheckCircle,
+                    contentDescription = null,
+                    tint = brand.green,
+                    modifier = Modifier.size(24.dp),
                 )
             } else if (visual == OptionVisual.WRONG) {
                 Spacer(Modifier.width(8.dp))
-                Text(
-                    text = "✕",
-                    fontWeight = FontWeight.Black,
-                    fontSize = 19.sp,
-                    color = MaterialTheme.colorScheme.error,
+                Icon(
+                    imageVector = AppIcons.Close,
+                    contentDescription = null,
+                    tint = brand.red,
+                    modifier = Modifier.size(24.dp),
                 )
             }
         }
@@ -341,18 +550,28 @@ fun ChoiceExercise(
     seed: Long,
     run: LessonRun,
     t: Strings,
+    targetLang: String,
+    nativeLang: String,
     onSubmit: (Boolean, String?) -> Unit,
     onContinue: () -> Unit,
 ) {
+    val tts = rememberTtsController(targetLang)
     val options = remember(target.id, seed, useNative) {
         ExerciseEngine.choiceOptions(target, pool, useNative, seed)
     }
-    val correctText = if (useNative) target.native else target.en
+    val correctText = if (useNative) target.native else target.target
     val correctNorm = ExerciseEngine.normalize(correctText)
     var selected by remember { mutableStateOf<Int?>(null) }
     val phase = run.phase
     val answered = phase != LessonPhase.ANSWERING
     val wrong = phase == LessonPhase.WRONG
+    val promptText = if (useNative) target.target else target.native
+    val promptLang = if (useNative) targetLang else nativeLang
+    val speak: (() -> Unit)? = if (useNative) {
+        { tts.speak(target.target) }
+    } else {
+        null
+    }
 
     ExerciseScaffold(
         run = run,
@@ -365,18 +584,20 @@ fun ChoiceExercise(
             }
         },
         onContinue = onContinue,
-        answerLine = "${target.en} — ${target.native}",
+        answerLine = "${target.target} — ${target.native}",
     ) {
         Text(
-            text = if (useNative) t.chooseTranslation else t.chooseEnglish,
+            text = if (useNative) t.chooseTranslation else t.chooseTarget(targetLang),
             style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.ExtraBold,
+            fontWeight = FontWeight.Black,
             color = MaterialTheme.colorScheme.onBackground,
         )
         Spacer(Modifier.height(14.dp))
         PromptCard(
-            text = if (useNative) target.en else target.native,
-            emoji = if (useNative) "🇬🇧" else nativeFlag(t),
+            text = promptText,
+            languageCode = promptLang,
+            onSpeak = speak,
+            modifier = Modifier.shakeOn(if (wrong) run.index else null),
         )
         Spacer(Modifier.height(18.dp))
         options.forEachIndexed { index, option ->
@@ -391,6 +612,7 @@ fun ChoiceExercise(
                     text = option,
                     visual = visual,
                     enabled = !answered,
+                    shakeKey = if (wrong && selected == index) run.index else null,
                     onClick = { if (!answered) selected = index },
                 )
             }
@@ -408,22 +630,44 @@ fun ListeningExercise(
     seed: Long,
     run: LessonRun,
     t: Strings,
+    targetLang: String,
     onSubmit: (Boolean, String?) -> Unit,
     onContinue: () -> Unit,
 ) {
-    val tts = rememberTtsController()
+    val brand = LocalBrand.current
+    val tts = rememberTtsController(targetLang)
     val options = remember(target.id, seed) {
         ExerciseEngine.choiceOptions(target, pool, useNative = false, seed)
     }
-    val correctNorm = ExerciseEngine.normalize(target.en)
+    val correctNorm = ExerciseEngine.normalize(target.target)
     var selected by remember { mutableStateOf<Int?>(null) }
     val phase = run.phase
     val answered = phase != LessonPhase.ANSWERING
     val wrong = phase == LessonPhase.WRONG
 
     LaunchedEffect(target.id) {
-        tts.speak(target.en)
+        tts.speak(target.target)
     }
+
+    val pulse = rememberInfiniteTransition(label = "listenPulse")
+    val ringScale by pulse.animateFloat(
+        initialValue = 1f,
+        targetValue = 1.22f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(1100, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse,
+        ),
+        label = "listenScale",
+    )
+    val ringAlpha by pulse.animateFloat(
+        initialValue = 0.35f,
+        targetValue = 0.04f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(1100, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse,
+        ),
+        label = "listenAlpha",
+    )
 
     ExerciseScaffold(
         run = run,
@@ -436,42 +680,68 @@ fun ListeningExercise(
             }
         },
         onContinue = onContinue,
-        answerLine = "${target.en} — ${target.native}",
+        answerLine = "${target.target} — ${target.native}",
     ) {
-        Text(
-            text = t.whatHeard,
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.ExtraBold,
-            color = MaterialTheme.colorScheme.onBackground,
-        )
-        Spacer(Modifier.height(18.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = t.whatHeard,
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Black,
+                color = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.weight(1f),
+            )
+            LanguageTag(languageCode = targetLang)
+        }
+        Spacer(Modifier.height(16.dp))
         Box(
             modifier = Modifier.fillMaxWidth(),
             contentAlignment = Alignment.Center,
         ) {
-            Surface(
-                onClick = { tts.speak(target.en) },
-                modifier = Modifier.size(108.dp),
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.primaryContainer,
-                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                shadowElevation = 2.dp,
+            Box(
+                modifier = Modifier.size(140.dp),
+                contentAlignment = Alignment.Center,
             ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Text("🔊", fontSize = 46.sp)
-                }
+                Box(
+                    modifier = Modifier
+                        .size(100.dp)
+                        .scale(ringScale)
+                        .alpha(ringAlpha)
+                        .background(brand.sky, CircleShape),
+                )
+                CircleIconButton(
+                    icon = AppIcons.Speaker,
+                    contentDescription = t.tapToListen,
+                    onClick = { tts.speak(target.target) },
+                    containerColor = brand.sky,
+                    contentColor = Color.White,
+                    borderColor = Color.Transparent,
+                    lipColor = brand.skyDark,
+                    size = 100.dp,
+                    lip = 6.dp,
+                )
             }
         }
-        Spacer(Modifier.height(10.dp))
-        Text(
-            text = "🎧 ${t.tapToListen}",
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.primary,
-            textAlign = TextAlign.Center,
+        Spacer(Modifier.height(6.dp))
+        Row(
             modifier = Modifier.fillMaxWidth(),
-        )
-        Spacer(Modifier.height(20.dp))
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = AppIcons.Headphones,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(18.dp),
+            )
+            Spacer(Modifier.width(6.dp))
+            Text(
+                text = t.tapToListen,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary,
+            )
+        }
+        Spacer(Modifier.height(18.dp))
         options.forEachIndexed { index, option ->
             val visual = when {
                 !answered -> if (selected == index) OptionVisual.SELECTED else OptionVisual.IDLE
@@ -484,6 +754,7 @@ fun ListeningExercise(
                     text = option,
                     visual = visual,
                     enabled = !answered,
+                    shakeKey = if (wrong && selected == index) run.index else null,
                     onClick = { if (!answered) selected = index },
                 )
             }
@@ -503,45 +774,78 @@ private fun WordTokenChip(
     enabled: Boolean,
     onClick: () -> Unit,
 ) {
+    val brand = LocalBrand.current
     val container: Color
     val content: Color
     val border: Color
+    val lipColor: Color
     when (state) {
         TokenState.BANK -> {
-            container = MaterialTheme.colorScheme.surfaceContainerLow
+            container = MaterialTheme.colorScheme.surface
             content = MaterialTheme.colorScheme.onSurface
-            border = MaterialTheme.colorScheme.outlineVariant
+            border = brand.cardBorder
+            lipColor = brand.lip
         }
         TokenState.CHOSEN -> {
-            container = MaterialTheme.colorScheme.primaryContainer
-            content = MaterialTheme.colorScheme.onPrimaryContainer
-            border = MaterialTheme.colorScheme.primary
+            container = brand.skySoft
+            content = brand.onSkySoft
+            border = brand.sky
+            lipColor = brand.sky.copy(alpha = 0.45f)
         }
         TokenState.CORRECT -> {
-            container = MaterialTheme.colorScheme.primaryContainer
-            content = MaterialTheme.colorScheme.onPrimaryContainer
-            border = MaterialTheme.colorScheme.primary
+            container = brand.greenSoft
+            content = brand.onGreenSoft
+            border = brand.green
+            lipColor = brand.green.copy(alpha = 0.45f)
         }
         TokenState.WRONG -> {
-            container = MaterialTheme.colorScheme.errorContainer
-            content = MaterialTheme.colorScheme.onErrorContainer
-            border = MaterialTheme.colorScheme.error
+            container = brand.redSoft
+            content = brand.onRedSoft
+            border = brand.red
+            lipColor = brand.red.copy(alpha = 0.45f)
         }
     }
-    Surface(
-        onClick = onClick,
-        enabled = enabled,
-        shape = RoundedCornerShape(16.dp),
-        color = container,
-        contentColor = content,
-        border = BorderStroke(1.5.dp, border),
-    ) {
-        Text(
-            text = text,
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val lip = 3.dp
+    val sink by animateDpAsState(
+        targetValue = if (pressed && enabled) lip else 0.dp,
+        animationSpec = spring(dampingRatio = 0.55f, stiffness = 1100f),
+        label = "tokenSink",
+    )
+    val shape = RoundedCornerShape(14.dp)
+    Box(modifier = Modifier.height(44.dp)) {
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .padding(top = lip)
+                .background(lipColor, shape),
         )
+        Box(
+            modifier = Modifier
+                .padding(bottom = lip)
+                .offset(y = sink)
+                .clip(shape)
+                .background(container)
+                .border(1.5.dp, border, shape)
+                .clickable(
+                    enabled = enabled,
+                    interactionSource = interaction,
+                    indication = null,
+                    onClick = onClick,
+                )
+                .padding(horizontal = 14.dp)
+                .height(41.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = text,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = content,
+                maxLines = 1,
+            )
+        }
     }
 }
 
@@ -553,15 +857,19 @@ fun WordBankExercise(
     seed: Long,
     run: LessonRun,
     t: Strings,
+    nativeLang: String,
     onSubmit: (Boolean, String?) -> Unit,
     onContinue: () -> Unit,
 ) {
+    val brand = LocalBrand.current
     val bank = remember(target.id, seed) { ExerciseEngine.buildBank(target, pool, seed) }
     var chosen by remember { mutableStateOf(listOf<BankToken>()) }
-    val correctNorm = ExerciseEngine.normalize(target.en)
+    val correctNorm = ExerciseEngine.normalize(target.target)
     val phase = run.phase
     val answered = phase != LessonPhase.ANSWERING
     val correct = phase == LessonPhase.CORRECT
+    val wrong = phase == LessonPhase.WRONG
+    val shape = RoundedCornerShape(20.dp)
 
     ExerciseScaffold(
         run = run,
@@ -572,29 +880,45 @@ fun WordBankExercise(
             onSubmit(ExerciseEngine.normalize(attempt) == correctNorm, target.id)
         },
         onContinue = onContinue,
-        answerLine = "${target.en} — ${target.native}",
+        answerLine = "${target.target} — ${target.native}",
     ) {
         Text(
             text = t.buildSentence,
             style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.ExtraBold,
+            fontWeight = FontWeight.Black,
             color = MaterialTheme.colorScheme.onBackground,
         )
         Spacer(Modifier.height(14.dp))
-        PromptCard(text = target.native, emoji = nativeFlag(t))
+        PromptCard(
+            text = target.native,
+            languageCode = nativeLang,
+            modifier = Modifier.shakeOn(if (wrong) run.index else null),
+        )
         Spacer(Modifier.height(16.dp))
 
-        Surface(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 92.dp),
-            shape = RoundedCornerShape(26.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerLowest,
-            border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.outlineVariant),
-        ) {
+        Box(modifier = Modifier.fillMaxWidth()) {
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .padding(top = 4.dp)
+                    .background(if (answered) brand.cardBorder else brand.lip, shape),
+            )
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .padding(bottom = 4.dp)
+                    .heightIn(min = 96.dp)
+                    .clip(shape)
+                    .background(MaterialTheme.colorScheme.surface)
+                    .border(
+                        width = 1.5.dp,
+                        color = when {
+                            !answered -> brand.cardBorder
+                            correct -> brand.green
+                            else -> brand.red
+                        },
+                        shape = shape,
+                    )
                     .padding(12.dp),
                 contentAlignment = Alignment.CenterStart,
             ) {
@@ -665,13 +989,16 @@ fun TypingExercise(
     target: Item,
     run: LessonRun,
     t: Strings,
+    targetLang: String,
+    nativeLang: String,
     onSubmit: (Boolean, String?) -> Unit,
     onContinue: () -> Unit,
 ) {
+    val brand = LocalBrand.current
     var text by remember { mutableStateOf("") }
     val phase = run.phase
     val answered = phase != LessonPhase.ANSWERING
-    val correctNorm = ExerciseEngine.normalize(target.en)
+    val correctNorm = ExerciseEngine.normalize(target.target)
     val check: () -> Unit = {
         if (text.isNotBlank() && !answered) {
             onSubmit(ExerciseEngine.normalize(text) == correctNorm, target.id)
@@ -684,16 +1011,20 @@ fun TypingExercise(
         canCheck = text.isNotBlank(),
         onCheck = check,
         onContinue = onContinue,
-        answerLine = target.en,
+        answerLine = "${target.target} — ${target.native}",
     ) {
         Text(
-            text = t.typeInEnglish,
+            text = t.typeInTarget(targetLang),
             style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.ExtraBold,
+            fontWeight = FontWeight.Black,
             color = MaterialTheme.colorScheme.onBackground,
         )
         Spacer(Modifier.height(14.dp))
-        PromptCard(text = target.native, emoji = nativeFlag(t))
+        PromptCard(
+            text = target.native,
+            languageCode = nativeLang,
+            modifier = Modifier.shakeOn(if (phase == LessonPhase.WRONG) run.index else null),
+        )
         Spacer(Modifier.height(18.dp))
         OutlinedTextField(
             value = text,
@@ -708,7 +1039,7 @@ fun TypingExercise(
                 )
             },
             textStyle = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-            shape = RoundedCornerShape(22.dp),
+            shape = RoundedCornerShape(20.dp),
             minLines = 2,
             maxLines = 4,
             keyboardOptions = KeyboardOptions(
@@ -718,13 +1049,14 @@ fun TypingExercise(
             ),
             keyboardActions = KeyboardActions(onDone = { check() }),
             colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = MaterialTheme.colorScheme.primary,
-                unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
-                focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-                disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                disabledBorderColor = if (phase == LessonPhase.WRONG) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+                focusedBorderColor = brand.sky,
+                unfocusedBorderColor = brand.cardBorder,
+                focusedContainerColor = MaterialTheme.colorScheme.surface,
+                unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+                disabledContainerColor = MaterialTheme.colorScheme.surface,
+                disabledBorderColor = if (phase == LessonPhase.WRONG) brand.red else brand.green,
                 disabledTextColor = MaterialTheme.colorScheme.onSurface,
+                cursorColor = brand.sky,
             ),
         )
     }
@@ -755,7 +1087,7 @@ fun MatchExercise(
 
     LaunchedEffect(wrongLeft) {
         if (wrongLeft != null) {
-            delay(480)
+            delay(520)
             wrongLeft = null
             wrongRight = null
         }
@@ -789,7 +1121,7 @@ fun MatchExercise(
         Text(
             text = t.matchPairs,
             style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.ExtraBold,
+            fontWeight = FontWeight.Black,
             color = MaterialTheme.colorScheme.onBackground,
         )
         Spacer(Modifier.height(4.dp))
@@ -817,10 +1149,11 @@ fun MatchExercise(
                     }
                     key(item.id) {
                         OptionCard(
-                            text = item.en,
+                            text = item.target,
                             visual = visual,
                             enabled = answering && !isMatched && !busy,
-                            minHeight = 66.dp,
+                            minHeight = 64.dp,
+                            shakeKey = if (wrongLeft == item.id) run.index else null,
                             onClick = {
                                 val rightId = pickRight
                                 if (rightId != null) {
@@ -850,7 +1183,8 @@ fun MatchExercise(
                             text = item.native,
                             visual = visual,
                             enabled = answering && !isMatched && !busy,
-                            minHeight = 66.dp,
+                            minHeight = 64.dp,
+                            shakeKey = if (wrongRight == item.id) run.index else null,
                             onClick = {
                                 val leftId = pickLeft
                                 if (leftId != null) {

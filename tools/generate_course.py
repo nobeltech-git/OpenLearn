@@ -4,8 +4,10 @@
 Run from the repository root:
     python tools/generate_course.py
 Outputs:
-    app/src/main/assets/course_ru.json
-    app/src/main/assets/course_pl.json
+    app/src/main/assets/course_en_ru.json   (English for Russian speakers)
+    app/src/main/assets/course_en_pl.json   (English for Polish speakers)
+    app/src/main/assets/course_pl_ru.json   (Polish for Russian speakers)
+    app/src/main/assets/course_ru_pl.json   (Russian for Polish speakers)
 """
 from __future__ import annotations
 
@@ -27,9 +29,9 @@ LEVELS = [
     dict(
         id="a0", code="A0",
         title_ru="С нуля", subtitle_ru="Первые слова и фразы",
-        description_ru="Я только начинаю учить английский",
+        description_ru="Я только начинаю учить язык",
         title_pl="Od zera", subtitle_pl="Pierwsze słowa i zwroty",
-        description_pl="Dopiero zaczynam naukę angielskiego",
+        description_pl="Dopiero zaczynam naukę języka",
     ),
     dict(
         id="a1", code="A1",
@@ -84,13 +86,22 @@ LESSON_TITLES = {
     },
 }
 
-# (match, item indices ...) recipes. Tuple shape: (type, payload)
+# (course id, interface language, target language, native language, target name, native name)
+COURSES = [
+    ("en_ru", "ru", "en", "ru", "Английский", "Русский"),
+    ("en_pl", "pl", "en", "pl", "Angielski", "Polski"),
+    ("pl_ru", "ru", "pl", "ru", "Польский", "Русский"),
+    ("ru_pl", "pl", "ru", "pl", "Rosyjski", "Polski"),
+]
+
+
+# (type, item indices) recipes
 def plan_new(a: int, b: int, c: int):
     return [
         ("choice_native", [a]),
         ("choice_native", [b]),
         ("choice_native", [c]),
-        ("choice_english", [a]),
+        ("choice_target", [a]),
         ("listening", [b]),
         ("word_bank", [c]),
         ("typing", [a]),
@@ -105,19 +116,19 @@ def unit_lesson_plans():
         ("new", 10, plan_new(6, 7, 8)),
         ("new", 10, plan_new(9, 10, 11)),
         ("review", 12, [
-            ("match", [0, 1, 2, 3]), ("choice_native", [4]), ("choice_english", [5]),
+            ("match", [0, 1, 2, 3]), ("choice_native", [4]), ("choice_target", [5]),
             ("listening", [0]), ("word_bank", [1]), ("typing", [2]),
-            ("choice_english", [3]), ("choice_native", [5]),
+            ("choice_target", [3]), ("choice_native", [5]),
         ]),
         ("review", 12, [
-            ("match", [6, 7, 8, 9]), ("choice_native", [10]), ("choice_english", [11]),
+            ("match", [6, 7, 8, 9]), ("choice_native", [10]), ("choice_target", [11]),
             ("listening", [6]), ("word_bank", [7]), ("typing", [8]),
-            ("choice_english", [9]), ("choice_native", [11]),
+            ("choice_target", [9]), ("choice_native", [11]),
         ]),
         ("practice", 12, [
-            ("match", [0, 3, 6, 9]), ("choice_native", [1]), ("choice_english", [2]),
+            ("match", [0, 3, 6, 9]), ("choice_native", [1]), ("choice_target", [2]),
             ("listening", [4]), ("word_bank", [5]), ("typing", [7]),
-            ("choice_native", [8]), ("choice_english", [10]), ("word_bank", [11]),
+            ("choice_native", [8]), ("choice_target", [10]), ("word_bank", [11]),
         ]),
         ("listening", 12, [
             ("listening", [0]), ("listening", [2]), ("listening", [4]), ("listening", [6]),
@@ -128,21 +139,20 @@ def unit_lesson_plans():
             ("word_bank", [6]), ("typing", [7]), ("word_bank", [9]), ("typing", [10]),
         ]),
         ("review", 15, [
-            ("match", [1, 4, 7, 10]), ("choice_native", [0]), ("choice_english", [2]),
+            ("match", [1, 4, 7, 10]), ("choice_native", [0]), ("choice_target", [2]),
             ("listening", [3]), ("word_bank", [5]), ("typing", [6]),
-            ("choice_english", [8]), ("word_bank", [9]), ("typing", [11]),
+            ("choice_target", [8]), ("word_bank", [9]), ("typing", [11]),
         ]),
         ("test", 20, [
-            ("listening", [0]), ("choice_native", [1]), ("choice_english", [2]),
+            ("listening", [0]), ("choice_native", [1]), ("choice_target", [2]),
             ("word_bank", [3]), ("typing", [4]), ("listening", [5]),
             ("match", [6, 7, 8, 9]), ("typing", [10]), ("word_bank", [11]),
-            ("choice_english", [8]),
+            ("choice_target", [8]),
         ]),
     ]
 
 
 LESSON_META = {
-    # plan slot -> (language key, kind, title key)
     0: ("new", "lesson", 0),
     1: ("new", "lesson", 1),
     2: ("new", "lesson", 2),
@@ -166,9 +176,11 @@ def validate_source(all_units):
         if per_level[lv["id"]] != 10:
             errors.append(f"level {lv['id']} has {per_level[lv['id']]} units, expected 10")
 
-    seen_en = {}
+    # English and Polish must be unique across the whole course because they are the target
+    # language in two courses. Russian is the target only in ru_pl; three Russian words have two
+    # meanings ("карта", "предложение", "фотография"), so uniqueness is enforced per unit for it.
+    seen_target = {"en": {}, "pl": {}}
     seen_ids = set()
-    seen_lesson_ids = set()
     for ui, unit in enumerate(all_units):
         uid = f"{unit['level']}-u{ui % 10 + 1}"
         if uid in seen_ids:
@@ -176,10 +188,10 @@ def validate_source(all_units):
         seen_ids.add(uid)
         if len(unit["items"]) != 12:
             errors.append(f"{unit['title_ru']}: expected 12 items, got {len(unit['items'])}")
-        for field in ("title_ru", "title_pl", "emoji"):
+        for field in ("title_ru", "title_pl"):
             if not unit.get(field):
                 errors.append(f"{uid}: missing {field}")
-        ru_in_unit, pl_in_unit = {}, {}
+        seen_ru, seen_pl = set(), set()
         for ii, item in enumerate(unit["items"]):
             if len(item) != 3:
                 errors.append(f"{uid} item {ii}: expected (en, ru, pl)")
@@ -187,16 +199,17 @@ def validate_source(all_units):
             en, ru, pl = (s.strip() for s in item)
             if not en or not ru or not pl:
                 errors.append(f"{uid} item {ii}: empty value")
-            key = en.lower()
-            if key in seen_en:
-                errors.append(f"duplicate English '{en}' ({uid} and {seen_en[key]})")
-            seen_en[key] = uid
-            if ru.lower() in ru_in_unit:
+            for lang, value, seen in (("en", en, seen_target["en"]), ("pl", pl, seen_target["pl"])):
+                key = value.lower()
+                if key in seen:
+                    errors.append(f"duplicate {lang} '{value}' ({uid} and {seen[key]})")
+                seen[key] = uid
+            if ru.lower() in seen_ru:
                 errors.append(f"{uid}: duplicate Russian '{ru}'")
-            if pl.lower() in pl_in_unit:
+            if pl.lower() in seen_pl:
                 errors.append(f"{uid}: duplicate Polish '{pl}'")
-            ru_in_unit[ru.lower()] = ii
-            pl_in_unit[pl.lower()] = ii
+            seen_ru.add(ru.lower())
+            seen_pl.add(pl.lower())
 
     plans = unit_lesson_plans()
     if len(plans) != 11:
@@ -213,25 +226,26 @@ def validate_source(all_units):
     return errors, exercise_types
 
 
-def build_course(lang: str, raw_units):
-    titles = LESSON_TITLES[lang]
+def build_course(course_id, ui_lang, target_lang, native_lang, target_name, native_name, raw_units):
+    titles = LESSON_TITLES[ui_lang]
     plans = unit_lesson_plans()
+    target_key = {"en": 0, "ru": 1, "pl": 2}[target_lang]
+    native_key = {"en": 0, "ru": 1, "pl": 2}[native_lang]
     course_levels = []
     course_units = []
     unit_counter = 0
     lesson_counter = 0
     for level_index, level in enumerate(LEVELS):
         level_units = raw_units[level_index * 10:(level_index + 1) * 10]
-        level_units_out = []
         for local_index, raw in enumerate(level_units):
             unit_counter += 1
             unit_id = f"{level['id']}-u{local_index + 1}"
             items = []
-            for ii, (en, ru, pl) in enumerate(raw["items"]):
+            for ii, raw_item in enumerate(raw["items"]):
                 items.append({
                     "id": f"{unit_id}-i{ii + 1:02d}",
-                    "en": en.strip(),
-                    "native": (pl if lang == "pl" else ru).strip(),
+                    "target": raw_item[target_key].strip(),
+                    "native": raw_item[native_key].strip(),
                 })
             lessons = []
             for slot, (kind, xp_reward, plan) in enumerate(plans):
@@ -252,31 +266,33 @@ def build_course(lang: str, raw_units):
                     "xp": xp_reward,
                     "exercises": exercises,
                 })
-            unit_title = raw["title_pl"] if lang == "pl" else raw["title_ru"]
-            level_units_out.append({
+            course_units.append({
                 "id": unit_id,
                 "levelId": level["id"],
                 "number": unit_counter,
-                "title": unit_title,
-                "emoji": raw["emoji"],
+                "title": raw["title_pl"] if ui_lang == "pl" else raw["title_ru"],
                 "colorIndex": (unit_counter - 1) % 10,
                 "items": items,
                 "lessons": lessons,
             })
-        course_units.extend(level_units_out)
         course_levels.append({
             "id": level["id"],
             "code": level["code"],
-            "title": level[f"title_{lang}"],
-            "subtitle": level[f"subtitle_{lang}"],
-            "description": level[f"description_{lang}"],
+            "title": level[f"title_{ui_lang}"],
+            "subtitle": level[f"subtitle_{ui_lang}"],
+            "description": level[f"description_{ui_lang}"],
             "unitStart": level_index * 10,
             "unitCount": 10,
         })
 
     return {
-        "version": 1,
-        "language": lang,
+        "version": 2,
+        "id": course_id,
+        "uiLanguage": ui_lang,
+        "targetLanguage": target_lang,
+        "nativeLanguage": native_lang,
+        "targetName": target_name,
+        "nativeName": native_name,
         "totalLessons": lesson_counter,
         "levels": course_levels,
         "units": course_units,
@@ -297,12 +313,18 @@ def main():
         raise SystemExit(1)
 
     os.makedirs(ASSETS_DIR, exist_ok=True)
-    for lang in ("ru", "pl"):
-        course = build_course(lang, all_units)
-        path = os.path.join(ASSETS_DIR, f"course_{lang}.json")
+    # Remove assets from earlier versions of the schema.
+    for old_name in ("course_ru.json", "course_pl.json"):
+        old_path = os.path.join(ASSETS_DIR, old_name)
+        if os.path.exists(old_path):
+            os.remove(old_path)
+
+    for course_id, ui_lang, target_lang, native_lang, target_name, native_name in COURSES:
+        course = build_course(course_id, ui_lang, target_lang, native_lang, target_name, native_name, all_units)
+        path = os.path.join(ASSETS_DIR, f"course_{course_id}.json")
         with open(path, "w", encoding="utf-8") as f:
             json.dump(course, f, ensure_ascii=False, separators=(",", ":"))
-        print(f"Wrote {path}: {course['totalLessons']} lessons, "
+        print(f"Wrote course_{course_id}.json: {course['totalLessons']} lessons, "
               f"{len(course['units'])} units, {len(json.dumps(course, ensure_ascii=False))} chars")
 
     print("Exercise types:", dict(exercise_types))

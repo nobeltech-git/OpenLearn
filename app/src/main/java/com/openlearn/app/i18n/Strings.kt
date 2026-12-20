@@ -1,16 +1,16 @@
 package com.openlearn.app.i18n
 
-/** All UI copy in Russian and Polish. The language switch in the app updates instantly. */
+/** All UI copy in Russian and Polish. The language follows the selected course's interface language. */
 class Strings(val lang: String) {
     private val pl = lang == "pl"
     private fun s(ru: String, pl: String): String = if (this.pl) pl else ru
 
     // ------------------------------------------------------------------ common
     val appName = "OpenLearn"
-    val tagline = s("Английский — шаг за шагом", "Angielski — krok po kroku")
+    val tagline = s("Языки — шаг за шагом", "Języki — krok po kroku")
     val heroSubtitle = s(
-        "550 уроков, 50 разделов и 5 уровней. Учись в своём темпе — онлайн и офлайн.",
-        "550 lekcji, 50 sekcji i 5 poziomów. Ucz się we własnym tempie — online i offline."
+        "550 уроков, 50 разделов и 5 уровней в каждом курсе. Учись в своём темпе — онлайн и офлайн.",
+        "550 lekcji, 50 sekcji i 5 poziomów w każdym kursie. Ucz się we własnym tempie — online i offline."
     )
     val continueBtn = s("Продолжить", "Kontynuuj")
     val back = s("Назад", "Wstecz")
@@ -18,7 +18,7 @@ class Strings(val lang: String) {
     val save = s("Сохранить", "Zapisz")
     val close = s("Закрыть", "Zamknij")
     val done = s("Готово", "Gotowe")
-    val retry = s("Повторить", "Spróbuj ponownie")
+    val retry = s("Попробовать снова", "Spróbuj ponownie")
     val loading = s("Загружаем уроки…", "Wczytujemy lekcje…")
     val loadErrorTitle = s("Не удалось загрузить курс", "Nie udało się wczytać kursu")
     val loadErrorText = s(
@@ -27,20 +27,60 @@ class Strings(val lang: String) {
     )
 
     // ------------------------------------------------------------------ onboarding
-    val stepOfTwo = s("Шаг 1 из 2", "Krok 1 z 2")
-    val chooseLanguage = s("Выбери язык приложения", "Wybierz język aplikacji")
-    val chooseLanguageHint = s(
-        "На этом языке будут задания, переводы и весь интерфейс.",
-        "W tym języku będą zadania, tłumaczenia i cały interfejs."
+    fun stepOfThree(n: Int): String = s("Шаг $n из 3", "Krok $n z 3")
+    val uiLanguageStepTitle = s("Язык интерфейса", "Język interfejsu")
+    val uiLanguageStepHint = s(
+        "На каком языке удобнее читать задания и подсказки? Его можно сменить в профиле.",
+        "W jakim języku wygodniej czytać zadania i podpowiedzi? Zmienisz go w profilu."
     )
+    val chooseCourseTitle = s("Что будем учить?", "Czego chcesz się uczyć?")
+    val chooseCourseHint = s(
+        "Выбери язык, который хочешь освоить. У каждого курса свой отдельный прогресс.",
+        "Wybierz język, którego chcesz się uczyć. Każdy kurs ma własny, osobny postęp."
+    )
+    val uiLanguageLabel = s("Язык интерфейса", "Język interfejsu")
     val languageRussian = "Русский"
     val languagePolish = "Polski"
-    val languageRussianHint = s("Учим английский с русского", "Angielski z rosyjskiego")
-    val languagePolishHint = s("Учим английский с польского", "Angielski z polskiego")
-    val selectedLabel = s("Выбрано", "Wybrano")
+    val nativeSampleRu = "Привет! Как дела?"
+    val nativeSamplePl = "Cześć! Jak się masz?"
+
+    fun sampleFor(lang: String): String = when (lang) {
+        "en" -> "Hello! How are you?"
+        "pl" -> "Cześć! Jak się masz?"
+        else -> "Привет! Как дела?"
+    }
+
+    fun courseName(courseId: String): String = when (courseId) {
+        "en_ru" -> "Английский"
+        "pl_ru" -> "Польский"
+        "en_pl" -> "Angielski"
+        "ru_pl" -> "Rosyjski"
+        else -> courseId
+    }
+
+    fun courseSubtitle(courseId: String): String = when (courseId) {
+        "en_ru", "pl_ru" -> "интерфейс на русском"
+        "en_pl", "ru_pl" -> "interfejs po polsku"
+        else -> ""
+    }
+
+    fun courseNativeLabel(courseId: String): String = when (courseId) {
+        "en_ru", "pl_ru" -> s("для русскоговорящих", "dla rosyjskojęzycznych")
+        "en_pl", "ru_pl" -> s("для польскоговорящих", "dla polskojęzycznych")
+        else -> ""
+    }
+
+    fun courseProfileLabel(courseId: String): String = when (courseId) {
+        "en_ru" -> "Английский · с русского"
+        "pl_ru" -> "Польский · с русского"
+        "en_pl" -> "Angielski · z polskiego"
+        "ru_pl" -> "Rosyjski · z polskiego"
+        else -> courseId
+    }
+
     val onboardingStartTitle = s("Какой у тебя уровень?", "Jaki masz poziom?")
     val onboardingStartHint = s(
-        "Выбери, сколько английского ты уже знаешь. Уровень можно изменить в профиле.",
+        "Выбери, сколько языка ты уже знаешь. Уровень можно изменить в профиле.",
         "Wybierz, ile już umiesz. Poziom możesz zmienić w profilu."
     )
     val onboardingGoalTitle = s("Цель на каждый день", "Cel na każdy dzień")
@@ -48,10 +88,13 @@ class Strings(val lang: String) {
         "Небольшая ежедневная цель помогает не бросать учёбу.",
         "Mały codzienny cel pomaga nie przerywać nauki."
     )
+    val onboardingReminderNote = s(
+        "Если за целый час не пройдёшь ни одного урока, OpenLearn напомнит о занятии — на языке приложения.",
+        "Jeśli przez całą godzinę nie ukończysz żadnej lekcji, OpenLearn przypomni o nauce — w języku aplikacji."
+    )
     val startLearning = s("Начать учиться", "Zacznij naukę")
     val startFrom = s("Старт с урока", "Start od lekcji")
     val levelLabel = s("Уровень", "Poziom")
-    val labelsLevelStart = s("Выбрать этот уровень", "Wybierz ten poziom")
 
     fun goalName(xp: Int): String = when (xp) {
         10 -> s("Лёгкий старт", "Spokojny start")
@@ -67,6 +110,26 @@ class Strings(val lang: String) {
         else -> s("≈ 10 минут в день", "≈ 10 minut dziennie")
     }
 
+    // ------------------------------------------------------------------ reminders
+    val reminderTitle = s("Делай урок — не откладывай!", "Rób lekcję — nie odkładaj!")
+    val reminderText = s(
+        "Ты не занимался целый час. Открой OpenLearn и пройди урок прямо сейчас — это займёт пару минут.",
+        "Nie uczyłeś się od godziny. Otwórz OpenLearn i zrób lekcję już teraz — to zajmie chwilę."
+    )
+    val reminderChannelName = s("Напоминания об уроках", "Przypomnienia o lekcjach")
+    val reminderPromptTitle = s("Напоминать каждый час?", "Przypominać co godzinę?")
+    val reminderPromptText = s(
+        "Если за целый час ты не пройдёшь ни одного урока, OpenLearn пришлёт уведомление и напомнит позаниматься.",
+        "Jeśli przez całą godzinę nie ukończysz żadnej lekcji, OpenLearn wyśle powiadomienie i przypomni o nauce."
+    )
+    val reminderEnable = s("Включить напоминания", "Włącz przypomnienia")
+    val reminderNotNow = s("Не сейчас", "Nie teraz")
+    val remindersSetting = s("Напоминания об уроках", "Przypomnienia o lekcjach")
+    val remindersSettingDesc = s(
+        "Каждый час без урока — уведомление на языке приложения",
+        "Każda godzina bez lekcji — powiadomienie w języku aplikacji"
+    )
+
     // ------------------------------------------------------------------ home
     fun greeting(hour: Int): String = when {
         hour < 5 -> s("Доброй ночи!", "Dobrej nocy!")
@@ -75,7 +138,7 @@ class Strings(val lang: String) {
         else -> s("Добрый вечер!", "Dobry wieczór!")
     }
 
-    val homeSubtitle = s("Продолжим английский?", "Kontynuujemy angielski?")
+    fun homeSubtitle(targetName: String): String = s("Твой курс: $targetName", "Twój kurs: $targetName")
     val dailyGoal = s("Цель на сегодня", "Cel na dziś")
     val dailyGoalDone = s("Цель выполнена! Отличная работа", "Cel osiągnięty! Świetna robota")
     fun xpToGo(n: Int): String = if (pl) "Jeszcze $n XP do celu" else "Ещё $n XP до цели"
@@ -83,14 +146,18 @@ class Strings(val lang: String) {
     val gemsShort = s("Кристаллы", "Kryształy")
     val heartsShort = s("Сердца", "Serca")
     val continueLesson = s("Продолжить урок", "Kontynuuj lekcję")
-    val courseProgress = s("Пройдено уроков", "Ukończone lekcje")
+    val courseProgress = s("Прогресс курса", "Postęp kursu")
     val unitCompleted = s("Раздел пройден", "Sekcja ukończona")
     val lockedLesson = s("Сначала пройди предыдущие уроки", "Najpierw ukończ poprzednie lekcje")
     val replayLesson = s("Повторить урок", "Powtórz lekcję")
     val currentLabel = s("Сейчас", "Teraz")
     fun unitN(n: Int): String = s("Раздел $n", "Sekcja $n")
-    val courseTitle = s("Английский · Русский", "Angielski · Polski")
     val lessonsUnitProgress = s("уроков", "lekcji")
+    val courseDoneTitle = s("Курс пройден!", "Kurs ukończony!")
+    val courseDoneText = s(
+        "Ты прошёл все 550 уроков. Повторяй слова в разделе «Практика» или открой новый курс в профиле.",
+        "Ukończyłeś wszystkie 550 lekcji. Powtarzaj słowa w sekcji „Praktyka” lub wybierz nowy kurs w profilu."
+    )
 
     fun lessonKindLabel(kind: String): String = when (kind) {
         "review" -> s("Повторение", "Powtórka")
@@ -99,15 +166,6 @@ class Strings(val lang: String) {
         "translation" -> s("Перевод", "Tłumaczenie")
         "test" -> s("Тест раздела", "Test sekcji")
         else -> s("Новая тема", "Nowy temat")
-    }
-
-    fun lessonKindEmoji(kind: String): String = when (kind) {
-        "review" -> "🔄"
-        "practice" -> "✨"
-        "listening" -> "🎧"
-        "translation" -> "✍️"
-        "test" -> "🏆"
-        else -> "📘"
     }
 
     // ------------------------------------------------------------------ practice
@@ -129,15 +187,6 @@ class Strings(val lang: String) {
     val mistakesTitle = s("Слова, требующие внимания", "Słowa wymagające uwagi")
     val noMistakes = s("Ошибок пока нет — так держать!", "Na razie brak błędów — tak trzymaj!")
     val learnedWordsTitle = s("Изученные слова и фразы", "Poznane słowa i zwroty")
-    fun wordsN(n: Int): String = if (pl) {
-        when {
-            n == 1 -> "1 słowo"
-            n % 10 in 2..4 && n % 100 !in 12..14 -> "$n słowa"
-            else -> "$n słów"
-        }
-    } else {
-        "$n ${plural(n, "слово", "слова", "слов")}"
-    }
     val practiceTipTitle = s("Совет дня", "Wskazówka na dziś")
     val practiceTip = s(
         "10 минут каждый день полезнее, чем час раз в неделю. Серия важнее рекордов.",
@@ -158,23 +207,34 @@ class Strings(val lang: String) {
     val accuracy = s("Точность", "Dokładność")
     val achievements = s("Достижения", "Osiągnięcia")
     val settings = s("Настройки", "Ustawienia")
+    val courseSetting = s("Язык и курс", "Język i kurs")
+    val courseSettingDesc = s(
+        "У каждого курса свой отдельный прогресс",
+        "Każdy kurs ma własny, osobny postęp"
+    )
+    val chooseCourseSetting = s("Курс", "Kurs")
+    val chooseCourseSettingDesc = s(
+        "Выбери курс — прогресс по каждому сохраняется отдельно",
+        "Wybierz kurs — postęp każdego z nich zapisuje się osobno"
+    )
+    fun unitProgressShort(done: Int, total: Int): String = s("$done из $total", "$done z $total")
     val appLanguage = s("Язык приложения", "Język aplikacji")
     val learningLevel = s("Уровень обучения", "Poziom nauki")
     val learningLevelDesc = s("Открыть уроки выбранного уровня", "Odblokuj lekcje wybranego poziomu")
     val dailyGoalSetting = s("Дневная цель", "Dzienny cel")
-    val resetProgress = s("Сбросить прогресс", "Resetuj postęp")
-    val resetTitle = s("Сбросить весь прогресс?", "Zresetować cały postęp?")
+    val resetProgress = s("Сбросить прогресс курса", "Resetuj postęp kursu")
+    val resetTitle = s("Сбросить прогресс курса?", "Zresetować postęp kursu?")
     val resetText = s(
-        "XP, серия, достижения, сердца и пройденные уроки будут удалены. Язык, уровень и цель сохранятся.",
-        "XP, seria, osiągnięcia, serca i ukończone lekcje zostaną usunięte. Język, poziom i cel pozostaną."
+        "XP, серия, достижения, сердца и пройденные уроки этого курса будут удалены. Язык, курс, уровень и цель сохранятся. Прогресс других курсов не изменится.",
+        "XP, seria, osiągnięcia, serca i ukończone lekcje tego kursu zostaną usunięte. Język, kurs, poziom i cel pozostaną. Postęp innych kursów się nie zmieni."
     )
     val resetConfirm = s("Сбросить", "Resetuj")
     val aboutTitle = s("О приложении", "O aplikacji")
     val aboutText = s(
-        "OpenLearn — офлайн-тренажёр английского языка. 550 уроков, 50 разделов, 5 уровней и 4600 упражнений. Весь прогресс хранится только на этом устройстве.",
-        "OpenLearn to offline'owy trener języka angielskiego. 550 lekcji, 50 sekcji, 5 poziomów i 4600 zadań. Cały postęp jest przechowywany tylko na tym urządzeniu."
+        "OpenLearn — офлайн-тренажёр языков. Четыре курса: английский с русского, польский с русского, английский с польского и русский с польского. В каждом — 550 уроков, 50 разделов, 5 уровней и 4600 упражнений. Весь прогресс хранится только на этом устройстве.",
+        "OpenLearn to offline'owy trener języków. Cztery kursy: angielski z rosyjskiego, polski z rosyjskiego, angielski z polskiego i rosyjski z polskiego. W każdym — 550 lekcji, 50 sekcji, 5 poziomów i 4600 zadań. Cały postęp jest przechowywany tylko na tym urządzeniu."
     )
-    val versionLabel = s("Версия 1.0.0 · Android 10+ · 64-bit", "Wersja 1.0.0 · Android 10+ · 64-bit")
+    val versionLabel = s("Версия 1.1.0 · Android 10+ · 64-bit", "Wersja 1.1.0 · Android 10+ · 64-bit")
     val chooseLevelTitle = s("Выбери уровень обучения", "Wybierz poziom nauki")
     val chooseLevelHint = s(
         "Уроки выбранного уровня откроются сразу. Прогресс и достижения сохранятся.",
@@ -203,12 +263,22 @@ class Strings(val lang: String) {
     val questionOf = s("Вопрос", "Pytanie")
     val ofWord = s("из", "z")
     val chooseTranslation = s("Выбери перевод", "Wybierz tłumaczenie")
-    val chooseEnglish = s("Выбери перевод на английский", "Wybierz tłumaczenie na angielski")
+
+    fun chooseTarget(targetLang: String): String = when (targetLang) {
+        "en" -> s("Выбери перевод на английский", "Wybierz tłumaczenie na angielski")
+        "pl" -> s("Выбери перевод на польский", "Wybierz tłumaczenie na polski")
+        else -> s("Выбери перевод на русский", "Wybierz tłumaczenie na rosyjski")
+    }
+
     val whatHeard = s("Что ты услышал?", "Co usłyszałeś?")
     val tapToListen = s("Нажми, чтобы прослушать", "Dotknij, aby posłuchać")
-    val listenAgain = s("Прослушать ещё раз", "Posłuchaj jeszcze raz")
-    val translateToEnglish = s("Переведи на английский", "Przetłumacz na angielski")
-    val typeInEnglish = s("Напиши по-английски", "Napisz po angielsku")
+
+    fun typeInTarget(targetLang: String): String = when (targetLang) {
+        "en" -> s("Напиши по-английски", "Napisz po angielsku")
+        "pl" -> s("Напиши по-польски", "Napisz po polsku")
+        else -> s("Напиши по-русски", "Napisz po rosyjsku")
+    }
+
     val typeHere = s("Введи ответ…", "Wpisz odpowiedź…")
     val buildSentence = s("Собери предложение из слов", "Ułóż zdanie ze słów")
     val bankEmptyHint = s("Нажимай на слова ниже", "Dotykaj słów poniżej")
@@ -235,7 +305,7 @@ class Strings(val lang: String) {
         "Восстанови сердца за кристаллы или подожди — они пополняются сами по одному каждые 5 минут.",
         "Odnów serca za kryształy lub poczekaj — uzupełniają się same, po jednym co 5 minut."
     )
-    val refillHearts = s("Восстановить за 50 💎", "Odnów za 50 💎")
+    val refillHearts = s("Восстановить за 50", "Odnów za 50")
     val notEnoughGems = s("Не хватает кристаллов", "Za mało kryształów")
     fun nextHeartIn(minutes: Int): String = s("Следующее сердце через $minutes мин", "Następne serce za $minutes min")
     val goHome = s("На главную", "Do strony głównej")
@@ -247,9 +317,10 @@ class Strings(val lang: String) {
     val mistakesLabel = s("Ошибки", "Błędy")
     val perfectBonus = s("Бонус за урок без ошибок: +5 XP", "Bonus za lekcję bez błędów: +5 XP")
     fun xpPlus(n: Int): String = "+$n XP"
-    fun gemsPlus(n: Int): String = "+$n 💎"
+    fun gemsPlus(n: Int): String = "+$n"
     val testBadge = s("Итоговый тест раздела", "Test końcowy sekcji")
     val lessonWord = s("Урок", "Lekcja")
+    val rewardLabel = s("Награда", "Nagroda")
 
     // ------------------------------------------------------------------ plural helpers
     private fun ruPlural(n: Int, one: String, few: String, many: String): String {
@@ -263,15 +334,15 @@ class Strings(val lang: String) {
         }
     }
 
-    private fun plural(n: Int, one: String, few: String, many: String): String =
-        if (pl) plPlural(n, one, few, many) else ruPlural(n, one, few, many)
-
     private fun plPlural(n: Int, one: String, few: String, many: String): String {
         if (n == 1) return one
         val mod10 = n % 10
         val mod100 = n % 100
         return if (mod10 in 2..4 && mod100 !in 12..14) few else many
     }
+
+    private fun plural(n: Int, one: String, few: String, many: String): String =
+        if (pl) plPlural(n, one, few, many) else ruPlural(n, one, few, many)
 
     fun lessonsCount(n: Int): String =
         if (pl) "$n ${plPlural(n, "lekcja", "lekcje", "lekcji")}"
@@ -284,4 +355,14 @@ class Strings(val lang: String) {
     fun unitsCount(n: Int): String =
         if (pl) "$n ${plPlural(n, "sekcja", "sekcje", "sekcji")}"
         else "$n ${ruPlural(n, "раздел", "раздела", "разделов")}"
+
+    fun wordsN(n: Int): String = if (pl) {
+        when {
+            n == 1 -> "1 słowo"
+            n % 10 in 2..4 && n % 100 !in 12..14 -> "$n słowa"
+            else -> "$n słów"
+        }
+    } else {
+        "$n ${ruPlural(n, "слово", "слова", "слов")}"
+    }
 }

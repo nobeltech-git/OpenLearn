@@ -321,7 +321,6 @@ fun StatPill(
         )
         Row(
             modifier = Modifier
-                .fillMaxWidth()
                 .padding(bottom = lip)
                 .clip(shape)
                 .background(containerColor)

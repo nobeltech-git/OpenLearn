@@ -3,8 +3,20 @@ package com.openlearn.app.ui.screens
 import android.content.Context
 import android.speech.tts.TextToSpeech
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -202,7 +214,14 @@ fun LessonScreen(
                 scaleY = scaleNow
                 alpha = alphaNow
             }
-            .background(MaterialTheme.colorScheme.background)
+            .background(
+                androidx.compose.ui.graphics.Brush.verticalGradient(
+                    listOf(
+                        MaterialTheme.colorScheme.background,
+                        MaterialTheme.colorScheme.surfaceContainerLow,
+                    ),
+                ),
+            )
             .systemBarsPadding(),
     ) {
         LessonTopBar(
@@ -224,17 +243,32 @@ fun LessonScreen(
                     textAlign = TextAlign.Center,
                 )
             } else {
-                key(run.lesson.id, run.index) {
-                    ExerciseHost(
-                        exercise = exercise,
-                        run = run,
-                        course = course,
-                        pool = pool,
-                        t = t,
-                        onSubmit = onSubmit,
-                        onContinue = onContinue,
-                        onMatchMistake = viewModel::recordMatchMistake,
-                    )
+                // Slide+fade between exercises (no abrupt cuts).
+                AnimatedContent(
+                    targetState = run.index,
+                    transitionSpec = {
+                        (slideInHorizontally(
+                            animationSpec = tween(320, easing = FastOutSlowInEasing),
+                        ) { it / 4 } + fadeIn(tween(240))) togetherWith
+                            (slideOutHorizontally(
+                                animationSpec = tween(220, easing = FastOutSlowInEasing),
+                            ) { -it / 5 } + fadeOut(tween(160)))
+                    },
+                    label = "exerciseTransition",
+                    modifier = Modifier.fillMaxSize(),
+                ) { index ->
+                    key(run.lesson.id, index) {
+                        ExerciseHost(
+                            exercise = exercise,
+                            run = run,
+                            course = course,
+                            pool = pool,
+                            t = t,
+                            onSubmit = onSubmit,
+                            onContinue = onContinue,
+                            onMatchMistake = viewModel::recordMatchMistake,
+                        )
+                    }
                 }
             }
         }
@@ -376,6 +410,17 @@ private fun MissingExercise(run: LessonRun, t: Strings, onContinue: () -> Unit) 
 @Composable
 fun LessonTopBar(progress: Float, hearts: Int, onClose: () -> Unit) {
     val brand = LocalBrand.current
+    val lowHearts = hearts <= 1
+    val pulse = rememberInfiniteTransition(label = "heartPulse")
+    val heartScale by pulse.animateFloat(
+        initialValue = 1f,
+        targetValue = if (lowHearts) 1.18f else 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(520, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse,
+        ),
+        label = "heartScale",
+    )
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -400,8 +445,16 @@ fun LessonTopBar(progress: Float, hearts: Int, onClose: () -> Unit) {
         StatPill(
             icon = AppIcons.Heart,
             value = hearts.toString(),
-            iconColor = if (hearts <= 1) brand.red else brand.rose,
+            iconColor = if (lowHearts) brand.red else brand.rose,
             compact = true,
+            modifier = if (lowHearts) {
+                Modifier.graphicsLayer {
+                    scaleX = heartScale
+                    scaleY = heartScale
+                }
+            } else {
+                Modifier
+            },
         )
     }
 }

@@ -110,7 +110,8 @@ fun LanguageTag(
     languageCode: String,
     modifier: Modifier = Modifier,
 ) {
-    val (container, content) = languageColors(languageCode)
+    val container = MaterialTheme.colorScheme.inverseSurface
+    val content = MaterialTheme.colorScheme.inverseOnSurface
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(9.dp))
@@ -383,12 +384,30 @@ fun PromptCard(
     onSpeak: (() -> Unit)? = null,
 ) {
     val brand = LocalBrand.current
+    val entrance = remember { Animatable(0f) }
+    LaunchedEffect(Unit) {
+        entrance.animateTo(1f, animationSpec = spring(dampingRatio = 0.72f, stiffness = 320f))
+    }
     PlayCard(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .graphicsLayer {
+                alpha = entrance.value
+                translationY = (1f - entrance.value) * 36f
+                scaleX = 0.96f + entrance.value * 0.04f
+                scaleY = 0.96f + entrance.value * 0.04f
+            },
         shape = RoundedCornerShape(26.dp),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(18.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                modifier = Modifier
+                    .width(6.dp)
+                    .height(64.dp)
+                    .background(brand.green, RoundedCornerShape(3.dp)),
+            )
+            Spacer(Modifier.width(14.dp))
             Column(modifier = Modifier.weight(1f)) {
                 LanguageTag(languageCode)
                 Spacer(Modifier.height(10.dp))
@@ -430,6 +449,8 @@ fun OptionCard(
     modifier: Modifier = Modifier,
     minHeight: Dp = 62.dp,
     shakeKey: Any? = null,
+    entryIndex: Int = 0,
+    badge: String? = null,
 ) {
     val brand = LocalBrand.current
     val shape = RoundedCornerShape(18.dp)
@@ -478,11 +499,21 @@ fun OptionCard(
         label = "optionScale",
     )
     val shakeModifier = Modifier.shakeOn(shakeKey)
+    // Staggered entrance: options cascade in one by one.
+    val entrance = remember { Animatable(0f) }
+    LaunchedEffect(Unit) {
+        delay((entryIndex * 70).toLong())
+        entrance.animateTo(1f, animationSpec = spring(dampingRatio = 0.68f, stiffness = 380f))
+    }
 
     Box(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = minHeight + lip)
+            .graphicsLayer {
+                alpha = entrance.value
+                translationY = (1f - entrance.value) * 30f
+            }
             .scale(scale)
             .then(shakeModifier),
     ) {
@@ -510,6 +541,32 @@ fun OptionCard(
                 .padding(horizontal = 16.dp, vertical = 13.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            if (badge != null) {
+                val badgeBg = when (visual) {
+                    OptionVisual.SELECTED, OptionVisual.CORRECT -> MaterialTheme.colorScheme.inverseSurface
+                    OptionVisual.WRONG -> brand.red
+                    else -> MaterialTheme.colorScheme.surfaceContainerHigh
+                }
+                val badgeFg = when (visual) {
+                    OptionVisual.WRONG -> Color.White
+                    OptionVisual.SELECTED, OptionVisual.CORRECT -> MaterialTheme.colorScheme.inverseOnSurface
+                    else -> MaterialTheme.colorScheme.onSurfaceVariant
+                }
+                Box(
+                    modifier = Modifier
+                        .size(34.dp)
+                        .background(badgeBg, CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = badge,
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Black,
+                        color = badgeFg,
+                    )
+                }
+                Spacer(Modifier.width(12.dp))
+            }
             Text(
                 text = text,
                 style = MaterialTheme.typography.titleMedium,
@@ -613,6 +670,8 @@ fun ChoiceExercise(
                     visual = visual,
                     enabled = !answered,
                     shakeKey = if (wrong && selected == index) run.index else null,
+                    entryIndex = index,
+                    badge = ('A' + index).toString(),
                     onClick = { if (!answered) selected = index },
                 )
             }
@@ -755,6 +814,8 @@ fun ListeningExercise(
                     visual = visual,
                     enabled = !answered,
                     shakeKey = if (wrong && selected == index) run.index else null,
+                    entryIndex = index,
+                    badge = ('A' + index).toString(),
                     onClick = { if (!answered) selected = index },
                 )
             }

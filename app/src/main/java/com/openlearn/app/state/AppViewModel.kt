@@ -678,6 +678,65 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         refreshHearts()
     }
 
+    // ------------------------------------------------------------------ backup (survives reinstall)
+
+    /** Portable JSON backup of settings + every course's progress. */
+    fun exportProgressBackup(): String =
+        store.exportBackup(CourseCatalog.courses.map { it.id })
+
+    /** Restores a backup and reloads the restored course/settings into the UI. */
+    fun importProgressBackup(json: String): Boolean {
+        if (!store.importBackup(json)) return false
+        settings = store.loadSettings()
+        val info = CourseCatalog.byId(settings.courseId)
+        if (CourseCatalog.courses.none { it.id == settings.courseId }) return false
+        currentCourseId = info.id
+        profiles.clear()
+        val backupCourseId = info.id
+        _state.value = _state.value.copy(
+            onboarded = settings.onboarded,
+            language = info.uiLanguage,
+            progress = profileFor(backupCourseId),
+            lesson = null,
+            tab = Tab.HOME,
+            remindersEnabled = settings.reminders,
+            showReminderPrompt = false,
+        )
+        ReminderScheduler.sync(getApplication(), settings.reminders && settings.onboarded)
+        loadCourse(backupCourseId, clearCourse = false)
+        return true
+    }
+
+    // ------------------------------------------------------------------ debug tools (secret menu)
+
+    fun debugAddXp(amount: Int) = updateProgress { it.copy(xp = it.xp + amount) }
+
+    fun debugAddGems(amount: Int) = updateProgress { it.copy(gems = it.gems + amount) }
+
+    fun debugSetHearts(value: Int) = updateProgress {
+        val hearts = value.coerceIn(0, ProgressData.MAX_HEARTS)
+        it.copy(
+            hearts = hearts,
+            heartRefillAt = if (hearts >= ProgressData.MAX_HEARTS) 0L else System.currentTimeMillis() + HEART_REFILL_MS,
+        )
+    }
+
+    fun debugAddStreak(days: Int) = updateProgress {
+        it.copy(streak = it.streak + days, lastActiveDate = LocalDate.now().toString())
+    }
+
+    /** Unlocks the next [count] lessons (capped at the end of the course). */
+    fun debugUnlockNext(count: Int) {
+        val course = _state.value.course ?: return
+        updateProgress {
+            it.copy(maxUnlocked = min(course.totalLessons - 1, it.maxUnlocked + count))
+        }
+    }
+
+    fun debugFillDailyGoal() = updateProgress { it.copy(dailyXp = it.dailyGoal) }
+
+    fun debugClearMistakes() = updateProgress { it.copy(mistakes = emptyMap()) }
+
     // ------------------------------------------------------------------ helpers for UI
 
     fun itemFor(id: String?): Item? {

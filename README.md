@@ -18,7 +18,9 @@
 - **Умное повторение:** вкладка «Практика» собирает слова, в которых были ошибки, добавляет изученные выражения; ошибки исчезают после верных ответов.
 - **Почасовые напоминания об уроках:** если за целый час не пройдено ни одного урока, приходит уведомление на языке приложения («Делай урок — не откладывай!» / «Rób lekcję — nie odkładaj!»). Расписание — WorkManager (периодическая задача раз в час, первый запуск в начале следующего часа). После знакомства приложение один раз предлагает включить напоминания (на Android 13+ запрашивается разрешение `POST_NOTIFICATIONS`), переключатель также есть в профиле. По умолчанию напоминания выключены, пока пользователь не подтвердит их.
 - **Полная автономность:** курсы встроены в APK (JSON-ассеты `course_<id>.json`), прогресс хранится локально в SharedPreferences. Интернет не требуется.
-- **Оформление:** `MaterialExpressiveTheme` и `MotionScheme.expressive()`, фирменная палитра (зелёный, жёлтый, небесный, фиолетовый, розовый), шрифт Nunito (лицензия OFL, `licenses/OFL-Nunito.txt`), собственные векторные иконки `ui/icons/AppIcons.kt`, поддержка светлой и тёмной темы.
+- **Секретное debug-меню:** в debug-сборке нажатие на логотип OpenLearn (главная или «О приложении» в профиле) открывает меню тестирования: тестовое уведомление, +XP/кристаллы, сердца, серия, разблокировка уроков, дневная цель, сброс ошибок, смена курса, переключатель напоминаний, бэкап в буфер обмена и сброс прогресса. В release-сборке логотип обычный и меню недоступно.
+- **Сохранение прогресса:** каждый урок пишется на диск синхронно (`commit()`), SharedPreferences включены в Android Auto Backup (`res/xml/backup_rules.xml` / `data_extraction_rules.xml`), поэтому прогресс переживает обновление и переустановку. Дополнительно в профиле есть экспорт/импорт JSON-бэкапа всех курсов в файл.
+- **Оформление (1.2.0):** чёрно-белый акцент — белый фон, чёрные кнопки, белый логотип на чёрном фоне на сплэше и маленькая подпись «OpenLearn» под логотипом; в тёмной теме акцент инвертируется. `MaterialExpressiveTheme` и `MotionScheme.expressive()`, шрифт Nunito (лицензия OFL, `licenses/OFL-Nunito.txt`), собственные векторные иконки `ui/icons/AppIcons.kt`. Открытие урока анимировано масштабом («как запуск приложения на Android»), релизная сборка минифицирована R8 и ужата по ресурсам — оптимизация для слабых телефонов уровня Moto G24 Power.
 
 ## Структура проекта
 
@@ -73,7 +75,7 @@ OpenLearn/
    - `OpenLearn-release.apk` — релизная сборка (если не настроены секреты подписи, она подписана отладочным ключом и всё равно устанавливается).
 4. Разрешите установку из неизвестных источников и установите APK на устройство Android 10 и новее с 64-битным процессором (arm64-v8a).
 
-Также APK прикладываются к GitHub Release при пуше тега вида `v1.1.0`.
+Также APK прикладываются к GitHub Release при пуше тега вида `v1.2.0`.
 
 ## Сборка через GitHub Actions
 
@@ -92,7 +94,7 @@ Workflow `.github/workflows/android.yml` запускается при push в `
 ```bash
 git init
 git add .
-git commit -m "OpenLearn 1.1.0: redesign, Polish course, hourly reminders"
+git commit -m "OpenLearn 1.2.0: black-and-white redesign, secret debug menu, durable backup"
 git branch -M main
 git remote add origin https://github.com/<ваш-логин>/<имя-репозитория>.git
 git push -u origin main
@@ -101,8 +103,8 @@ git push -u origin main
 После push откройте **Actions** и дождитесь окончания сборки. Для релиза:
 
 ```bash
-git tag v1.1.0
-git push origin v1.1.0
+git tag v1.2.0
+git push origin v1.2.0
 ```
 
 ### Подпись релизного APK (необязательно)
@@ -190,7 +192,7 @@ python tools/validate_course.py
 
 - Kotlin 2.2.21, Jetpack Compose (BOM 2025.06.00), Material 3 `1.4.0-alpha17` (Material 3 Expressive API), Activity Compose 1.10.1, Lifecycle 2.9.4, Core KTX 1.16.0, WorkManager 2.10.1.
 - Android Gradle Plugin 8.13.2, Gradle 8.14.3, JDK 17.
-- `minSdk = 29` (Android 10), `compileSdk = targetSdk = 36`, `versionCode = 2`, `versionName = "1.1.0"`.
+- `minSdk = 29` (Android 10), `compileSdk = targetSdk = 36`, `versionCode = 3`, `versionName = "1.2.0"`.
 - `abiFilters += "arm64-v8a"` — в APK попадают только 64-битные нативные библиотеки.
 - `packaging { dex { useLegacyPackaging = true } }` — DEX-файлы сжимаются, поэтому каждый APK и каждый файл проекта занимают меньше 25 МБ и помещаются в веб-загрузку GitHub (лимит 25 МБ на файл); сам репозиторий содержит только исходники и JSON-курсы (крупнейший файл — около 0,3 МБ).
 - Архитектура: единственная Activity, `AppViewModel` (`AndroidViewModel`) с `StateFlow`, навигация на состоянии Compose, без сторонних библиотек навигации и DI.

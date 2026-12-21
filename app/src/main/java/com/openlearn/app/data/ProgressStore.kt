@@ -69,11 +69,13 @@ class ProgressStore(context: Context) {
             .putBoolean("reminders", settings.reminders)
             .putBoolean("reminderPromptDone", settings.reminderPromptDone)
             .putLong("lastLessonAt", settings.lastLessonAt)
-            .apply()
+            .commit()
     }
 
     fun setLastLessonAt(now: Long) {
-        prefs.edit().putLong("lastLessonAt", now).apply()
+        // commit() (not apply()) so a finished lesson is on disk immediately:
+        // the value must survive a reinstall/backup even if the app is killed right after.
+        prefs.edit().putLong("lastLessonAt", now).commit()
     }
 
     fun loadProgress(courseId: String): ProgressData {
@@ -86,7 +88,54 @@ class ProgressStore(context: Context) {
     }
 
     fun saveProgress(courseId: String, data: ProgressData) {
-        prefs.edit().putString(progressKey(courseId), encodeProgress(data).toString()).apply()
+        // Synchronous commit: every finished lesson is persisted to disk before
+        // completion is shown, so updates/reinstalls (Auto Backup includes
+        // sharedpref) restore exactly this state.
+        prefs.edit().putString(progressKey(courseId), encodeProgress(data).toString()).commit()
+    }
+
+    /** Full portable backup: app settings + progress of every given course. */
+    fun exportBackup(courseIds: List<String>): String {
+        val s = loadSettings()
+        val root = JSONObject()
+            .put("app", "OpenLearn")
+            .put("backupVersion", 1)
+            .put("onboarded", s.onboarded)
+            .put("courseId", s.courseId)
+            .put("language", s.language)
+            .put("reminders", s.reminders)
+            .put("reminderPromptDone", s.reminderPromptDone)
+            .put("lastLessonAt", s.lastLessonAt)
+        val courses = JSONObject()
+        for (id in courseIds) {
+            courses.put(id, encodeProgress(loadProgress(id)))
+        }
+        root.put("courses", courses)
+        return root.toString()
+    }
+
+    /** Restores a backup produced by [exportBackup]. Returns true on success. */
+    fun importBackup(json: String): Boolean {
+        return try {
+            val root = JSONObject(json)
+            val courses = root.getJSONObject("courses")
+            val edit = prefs.edit()
+            val ids = courses.keys()
+            while (ids.hasNext()) {
+                val id = ids.next()
+                val data = decodeProgress(courses.getJSONObject(id))
+                edit.putString(progressKey(id), encodeProgress(data).toString())
+            }
+            edit.putBoolean("onboarded", root.optBoolean("onboarded", true))
+            edit.putString("courseId", root.optString("courseId", "en_ru"))
+            edit.putString("language", root.optString("language", "ru"))
+            edit.putBoolean("reminders", root.optBoolean("reminders", false))
+            edit.putBoolean("reminderPromptDone", true)
+            edit.putLong("lastLessonAt", root.optLong("lastLessonAt", 0L))
+            edit.commit()
+        } catch (_: Exception) {
+            false
+        }
     }
 
     private fun progressKey(courseId: String) = "progress_$courseId"

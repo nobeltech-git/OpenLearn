@@ -1,5 +1,8 @@
 package com.openlearn.app.ui.screens
 
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -37,9 +40,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.openlearn.app.i18n.Strings
@@ -48,7 +53,6 @@ import com.openlearn.app.state.AppViewModel
 import com.openlearn.app.state.CourseCatalog
 import com.openlearn.app.state.CourseInfo
 import com.openlearn.app.state.UiState
-import com.openlearn.app.ui.components.BrandMark
 import com.openlearn.app.ui.components.ChunkyButton
 import com.openlearn.app.ui.components.CodeBadge
 import com.openlearn.app.ui.components.IconBubble
@@ -109,6 +113,38 @@ fun ProfileScreen(
         AchievementItem(AppIcons.Trophy, brand.rose, brand.roseSoft, t.achUnitTitle, t.achUnitDesc, unitMastered),
     )
     val unlockedCount = achievements.count { it.unlocked }
+
+    val context = LocalContext.current
+    val exportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json"),
+    ) { uri ->
+        if (uri != null) {
+            val ok = try {
+                context.contentResolver.openOutputStream(uri)?.use { out ->
+                    out.write(viewModel.exportProgressBackup().toByteArray(Charsets.UTF_8))
+                }
+                true
+            } catch (_: Exception) {
+                false
+            }
+            Toast.makeText(context, if (ok) t.backupDone else t.backupError, Toast.LENGTH_SHORT).show()
+        }
+    }
+    val importLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri != null) {
+            val ok = try {
+                val text = context.contentResolver.openInputStream(uri)?.use { input ->
+                    input.readBytes().toString(Charsets.UTF_8)
+                } ?: ""
+                viewModel.importProgressBackup(text)
+            } catch (_: Exception) {
+                false
+            }
+            Toast.makeText(context, if (ok) t.backupDone else t.backupError, Toast.LENGTH_SHORT).show()
+        }
+    }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -537,6 +573,52 @@ fun ProfileScreen(
             }
         }
 
+        item(key = "profile_backup") {
+            Column {
+                SectionTitle(text = t.backupTitle)
+                Spacer(Modifier.height(10.dp))
+                PlayCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(26.dp),
+                    contentPadding = PaddingValues(16.dp),
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        IconBubble(
+                            icon = AppIcons.Refresh,
+                            containerColor = brand.greenSoft,
+                            contentColor = brand.green,
+                            size = 42.dp,
+                            iconSize = 22.dp,
+                        )
+                        Spacer(Modifier.width(12.dp))
+                        Text(
+                            text = t.backupDesc,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                    Spacer(Modifier.height(14.dp))
+                    ChunkyButton(
+                        text = t.backupExport,
+                        icon = AppIcons.Star,
+                        onClick = { exportLauncher.launch("openlearn-progress.json") },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    ChunkyButton(
+                        text = t.backupImport,
+                        icon = AppIcons.Refresh,
+                        onClick = { importLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) },
+                        containerColor = MaterialTheme.colorScheme.surface,
+                        contentColor = MaterialTheme.colorScheme.onSurface,
+                        shadowColor = brand.lip,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
+        }
+
         item(key = "profile_about") {
             PlayCard(
                 modifier = Modifier.fillMaxWidth(),
@@ -550,8 +632,22 @@ fun ProfileScreen(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    BrandMark(size = 54.dp)
-                    Spacer(Modifier.height(10.dp))
+                    DebugLogo(
+                        state = state,
+                        t = t,
+                        viewModel = viewModel,
+                        onRequestReminders = onRequestReminders,
+                        size = 54.dp,
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = t.appName,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        letterSpacing = 1.5.sp,
+                    )
+                    Spacer(Modifier.height(8.dp))
                     Text(
                         text = t.aboutTitle,
                         style = MaterialTheme.typography.titleLarge,

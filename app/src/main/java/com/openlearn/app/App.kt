@@ -60,6 +60,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.ContextCompat
@@ -165,8 +166,8 @@ private fun SplashScreen(t: Strings) {
             .background(
                 Brush.verticalGradient(
                     listOf(
-                        Color(0xFF38C766).takeIf { brand.onGreen == Color.White } ?: brand.green,
-                        brand.greenDark,
+                        Color(0xFF000000),
+                        Color(0xFF1C1C1C),
                     ),
                 ),
             ),
@@ -181,17 +182,18 @@ private fun SplashScreen(t: Strings) {
                 modifier = Modifier.scale(pop.value),
                 size = 112.dp,
                 circleColor = Color.White,
-                ringColor = brand.green,
-                sparkColor = brand.yellow,
+                ringColor = Color.Black,
+                sparkColor = Color.Black,
             )
-            Spacer(Modifier.height(22.dp))
+            Spacer(Modifier.height(10.dp))
             Text(
                 text = t.appName,
-                style = MaterialTheme.typography.displayMedium,
-                fontWeight = FontWeight.Black,
-                color = Color.White,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.ExtraBold,
+                color = Color.White.copy(alpha = 0.85f),
+                letterSpacing = 2.sp,
             )
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(10.dp))
             Text(
                 text = t.tagline,
                 style = MaterialTheme.typography.titleMedium,
@@ -292,6 +294,7 @@ private fun MainShell(
                     course = course,
                     t = t,
                     viewModel = viewModel,
+                    onRequestReminders = onRequestReminders,
                 )
                 Tab.PRACTICE -> PracticeScreen(
                     state = state,
@@ -365,8 +368,8 @@ private fun BottomNav(
                     label = "navLift",
                 )
                 val tint by animateColorAsState(
-                    targetValue = if (selected) brand.greenDark.takeIf { brand.onGreen == Color.White }
-                        ?: brand.green else MaterialTheme.colorScheme.onSurfaceVariant,
+                    targetValue = if (selected) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.onSurfaceVariant,
                     animationSpec = tween(200),
                     label = "navTint",
                 )

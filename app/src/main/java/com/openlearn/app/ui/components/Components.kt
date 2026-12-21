@@ -81,7 +81,7 @@ fun BrandMark(
     size: Dp = 72.dp,
     ringColor: Color = Color.White,
     circleColor: Color = MaterialTheme.colorScheme.primary,
-    sparkColor: Color = Color(0xFFFFD34D),
+    sparkColor: Color = Color.White,
 ) {
     Canvas(modifier = modifier.size(size)) {
         val w = this.size.width

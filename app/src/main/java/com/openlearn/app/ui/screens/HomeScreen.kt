@@ -58,7 +58,6 @@ import com.openlearn.app.model.FlatLesson
 import com.openlearn.app.state.AppViewModel
 import com.openlearn.app.state.UiState
 import com.openlearn.app.ui.components.AnimatedProgressBar
-import com.openlearn.app.ui.components.BrandMark
 import com.openlearn.app.ui.components.ChunkyButton
 import com.openlearn.app.ui.components.CodeBadge
 import com.openlearn.app.ui.components.IconBubble
@@ -80,6 +79,7 @@ fun HomeScreen(
     course: Course,
     t: Strings,
     viewModel: AppViewModel,
+    onRequestReminders: () -> Unit = {},
 ) {
     val progress = state.progress
     val dark = isSystemInDarkTheme()
@@ -112,6 +112,8 @@ fun HomeScreen(
                 course = course,
                 t = t,
                 onHeartsClick = { viewModel.selectTab(com.openlearn.app.state.Tab.PRACTICE) },
+                viewModel = viewModel,
+                onRequestReminders = onRequestReminders,
             )
             LazyColumn(
                 state = listState,
@@ -193,6 +195,8 @@ private fun HomeTopArea(
     course: Course,
     t: Strings,
     onHeartsClick: () -> Unit,
+    viewModel: AppViewModel,
+    onRequestReminders: () -> Unit,
 ) {
     val progress = state.progress
     val brand = LocalBrand.current
@@ -204,7 +208,7 @@ private fun HomeTopArea(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 4.dp),
+            .padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 2.dp),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -213,20 +217,34 @@ private fun HomeTopArea(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = t.greeting(hour),
-                    style = MaterialTheme.typography.headlineSmall,
+                    style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Black,
                     color = MaterialTheme.colorScheme.onBackground,
                 )
                 Text(
                     text = t.homeSubtitle(course.targetName),
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            BrandMark(size = 44.dp)
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                DebugLogo(
+                    state = state,
+                    t = t,
+                    viewModel = viewModel,
+                    onRequestReminders = onRequestReminders,
+                    size = 40.dp,
+                )
+                Text(
+                    text = t.appName,
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = MaterialTheme.colorScheme.onBackground,
+                )
+            }
         }
 
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(6.dp))
 
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -257,13 +275,13 @@ private fun HomeTopArea(
             )
         }
 
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(6.dp))
 
         PlayCard(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(20.dp),
             lip = 4.dp,
-            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
             containerColor = if (done) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
             contentColor = if (done) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
             borderColor = if (done) brand.green.copy(alpha = 0.45f) else brand.cardBorder,
@@ -292,12 +310,12 @@ private fun HomeTopArea(
                     fontWeight = FontWeight.Black,
                 )
             }
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(6.dp))
             AnimatedProgressBar(
                 progress = dailyFraction,
                 color = if (done) brand.green else MaterialTheme.colorScheme.primary,
                 trackColor = if (done) onDoneTrack else MaterialTheme.colorScheme.surfaceContainerHighest,
-                height = 12.dp,
+                height = 10.dp,
             )
         }
     }
@@ -359,7 +377,7 @@ private fun HomeHero(
                         )
                     }
                 }
-                Spacer(Modifier.height(14.dp))
+                Spacer(Modifier.height(10.dp))
                 ChunkyButton(
                     text = t.continueLesson,
                     icon = AppIcons.Play,
@@ -401,7 +419,7 @@ private fun HomeHero(
             }
         }
 
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(10.dp))
 
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -411,7 +429,7 @@ private fun HomeHero(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = t.courseProgress,
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.ExtraBold,
                     color = MaterialTheme.colorScheme.onBackground,
                 )

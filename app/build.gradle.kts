@@ -14,8 +14,8 @@ android {
         applicationId = "com.openlearn.app"
         minSdk = 29
         targetSdk = 36
-        versionCode = 2
-        versionName = "1.1.0"
+        versionCode = 3
+        versionName = "1.2.0"
 
         // The app ships 64-bit ARM native code only. It contains no 32-bit libraries.
         ndk {
@@ -36,8 +36,14 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = false
-            isShrinkResources = false
+            // R8 minification + resource shrinking: smaller APK, less memory and
+            // faster startup — tuned for modest phones such as the Moto G24 Power.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
             signingConfig = if (!releaseKeystorePath.isNullOrBlank() && file(releaseKeystorePath).exists()) {
                 signingConfigs.getByName("release")
             } else {

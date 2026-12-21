@@ -130,6 +130,19 @@ class Strings(val lang: String) {
         "Każda godzina bez lekcji — powiadomienie w języku aplikacji"
     )
 
+    // ------------------------------------------------------------------ backup & debug
+
+    val backupTitle = s("Резервная копия", "Kopia zapasowa")
+    val backupDesc = s(
+        "Сохрани прогресс всех курсов в файл. После переустановки приложения импортируй его — всё восстановится.",
+        "Zapisz postęp wszystkich kursów w pliku. Po ponownej instalacji zaimportuj go — wszystko zostanie przywrócone."
+    )
+    val backupExport = s("Экспорт прогресса", "Eksportuj postęp")
+    val backupImport = s("Импорт прогресса", "Importuj postęp")
+    val backupDone = s("Готово", "Gotowe")
+    val backupError = s("Не удалось прочитать этот файл", "Nie udało się odczytać tego pliku")
+    val debugMenuTitle = s("Секретное меню (debug)", "Sekretne menu (debug)")
+
     // ------------------------------------------------------------------ home
     fun greeting(hour: Int): String = when {
         hour < 5 -> s("Доброй ночи!", "Dobrej nocy!")
@@ -234,7 +247,7 @@ class Strings(val lang: String) {
         "OpenLearn — офлайн-тренажёр языков. Четыре курса: английский с русского, польский с русского, английский с польского и русский с польского. В каждом — 550 уроков, 50 разделов, 5 уровней и 4600 упражнений. Весь прогресс хранится только на этом устройстве.",
         "OpenLearn to offline'owy trener języków. Cztery kursy: angielski z rosyjskiego, polski z rosyjskiego, angielski z polskiego i rosyjski z polskiego. W każdym — 550 lekcji, 50 sekcji, 5 poziomów i 4600 zadań. Cały postęp jest przechowywany tylko na tym urządzeniu."
     )
-    val versionLabel = s("Версия 1.1.0 · Android 10+ · 64-bit", "Wersja 1.1.0 · Android 10+ · 64-bit")
+    val versionLabel = s("Версия 1.2.0 · Android 10+ · 64-bit", "Wersja 1.2.0 · Android 10+ · 64-bit")
     val chooseLevelTitle = s("Выбери уровень обучения", "Wybierz poziom nauki")
     val chooseLevelHint = s(
         "Уроки выбранного уровня откроются сразу. Прогресс и достижения сохранятся.",

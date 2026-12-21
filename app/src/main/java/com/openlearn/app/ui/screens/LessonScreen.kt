@@ -3,6 +3,8 @@ package com.openlearn.app.ui.screens
 import android.content.Context
 import android.speech.tts.TextToSpeech
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,6 +32,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -179,9 +182,26 @@ fun LessonScreen(
     }
     val onContinue: () -> Unit = { viewModel.continueLesson() }
 
+    // Launch animation: the lesson screen scales up from the tapped node and
+    // fades in, like opening an app from the home screen on Android.
+    val launchScale = remember(run.lesson.id) { Animatable(0.78f) }
+    LaunchedEffect(run.lesson.id) {
+        launchScale.animateTo(
+            targetValue = 1f,
+            animationSpec = spring(dampingRatio = 0.72f, stiffness = 260f),
+        )
+    }
+    val scaleNow = launchScale.value
+    val alphaNow = ((scaleNow - 0.78f) / 0.22f).coerceIn(0f, 1f)
+
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .graphicsLayer {
+                scaleX = scaleNow
+                scaleY = scaleNow
+                alpha = alphaNow
+            }
             .background(MaterialTheme.colorScheme.background)
             .systemBarsPadding(),
     ) {

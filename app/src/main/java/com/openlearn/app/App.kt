@@ -391,7 +391,7 @@ private fun BottomNav(
                         modifier = Modifier
                             .clip(RoundedCornerShape(16.dp))
                             .background(pill)
-                            .padding(horizontal = 22.dp, vertical = 5.dp),
+                            .padding(horizontal = if (selected) 18.dp else 10.dp, vertical = 5.dp),
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
@@ -411,6 +411,7 @@ private fun BottomNav(
                         fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold,
                         color = tint,
                         maxLines = 1,
+                        softWrap = false,
                     )
                 }
             }

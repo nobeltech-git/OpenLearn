@@ -31,6 +31,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.Surface
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -255,23 +256,19 @@ private fun HomeTopArea(
                 value = progress.streak.toString(),
                 iconColor = brand.orange,
                 compact = true,
-                modifier = Modifier.weight(1f),
             )
             StatPill(
                 icon = AppIcons.Gem,
                 value = progress.gems.toString(),
                 iconColor = brand.sky,
                 compact = true,
-                modifier = Modifier.weight(1f),
             )
             StatPill(
                 icon = AppIcons.Heart,
                 value = progress.hearts.toString(),
                 iconColor = brand.rose,
                 compact = true,
-                modifier = Modifier
-                    .weight(1f)
-                    .clickable(onClick = onHeartsClick),
+                modifier = Modifier.clickable(onClick = onHeartsClick),
             )
         }
 
@@ -284,7 +281,7 @@ private fun HomeTopArea(
             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
             containerColor = if (done) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
             contentColor = if (done) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
-            borderColor = if (done) brand.green.copy(alpha = 0.45f) else brand.cardBorder,
+            borderColor = if (done) MaterialTheme.colorScheme.primary.copy(alpha = 0.45f) else brand.cardBorder,
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconBubble(
@@ -424,7 +421,7 @@ private fun HomeHero(
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
@@ -432,26 +429,31 @@ private fun HomeHero(
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.ExtraBold,
                     color = MaterialTheme.colorScheme.onBackground,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     text = "${t.levelLabel}: ${course.levels.getOrNull(progress.levelIndex)?.code.orEmpty()} · ${course.levels.getOrNull(progress.levelIndex)?.title.orEmpty()}",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
-            PlayCard(
+            // Wrap-content chip (NOT a PlayCard with fillMaxWidth inside, which
+            // starved the weighted text column and squeezed it to one letter/line).
+            Surface(
                 shape = RoundedCornerShape(14.dp),
-                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                color = MaterialTheme.colorScheme.primaryContainer,
                 contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                borderColor = Color.Transparent,
-                lipColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.35f),
-                lip = 3.dp,
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 7.dp),
             ) {
                 Text(
                     text = "${progress.completed.size} / ${course.totalLessons}",
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Black,
+                    maxLines = 1,
+                    softWrap = false,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
                 )
             }
         }

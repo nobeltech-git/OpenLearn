@@ -66,39 +66,40 @@ data class BrandColors(
 )
 
 private val LightBrand = BrandColors(
-    green = Color(0xFF2FBE5A), onGreen = Color(0xFFFFFFFF), greenDark = Color(0xFF1E9645),
-    greenSoft = Color(0xFFD8F6E0), onGreenSoft = Color(0xFF0B3A1C),
-    yellow = Color(0xFFFFC42E), onYellow = Color(0xFF3D2C00), yellowDark = Color(0xFFD99E00),
-    yellowSoft = Color(0xFFFFF1CC), onYellowSoft = Color(0xFF573D00),
-    orange = Color(0xFFFF8B2C), orangeDark = Color(0xFFD96A0E), orangeSoft = Color(0xFFFFE8D3),
-    onOrangeSoft = Color(0xFF5A2B00),
-    sky = Color(0xFF22A7F0), skyDark = Color(0xFF1484C2), skySoft = Color(0xFFD8F0FF),
-    onSkySoft = Color(0xFF093651),
-    rose = Color(0xFFFF5478), roseDark = Color(0xFFD93A5E), roseSoft = Color(0xFFFFDFE7),
-    onRoseSoft = Color(0xFF5C1024),
-    violet = Color(0xFF8A5CF5), violetDark = Color(0xFF6B3FD4), violetSoft = Color(0xFFECE3FF),
-    onVioletSoft = Color(0xFF2D1568),
-    red = Color(0xFFE5484D), onRed = Color(0xFFFFFFFF), redDark = Color(0xFFBF3439),
-    redSoft = Color(0xFFFFE2E2), onRedSoft = Color(0xFF5E1315),
-    lip = Color(0xFFDCE4DC), cardBorder = Color(0xFFE1E8E0), navBorder = Color(0xFFE1E8E0),
+    // Monochrome palette: black / greys / white everywhere (red kept only for errors & hearts).
+    green = Color(0xFF111111), onGreen = Color(0xFFFFFFFF), greenDark = Color(0xFF000000),
+    greenSoft = Color(0xFFEDEDED), onGreenSoft = Color(0xFF111111),
+    yellow = Color(0xFF4A4A4A), onYellow = Color(0xFFFFFFFF), yellowDark = Color(0xFF2E2E2E),
+    yellowSoft = Color(0xFFF0F0F0), onYellowSoft = Color(0xFF1A1A1A),
+    orange = Color(0xFF5E5E5E), orangeDark = Color(0xFF3D3D3D), orangeSoft = Color(0xFFF1F1F1),
+    onOrangeSoft = Color(0xFF1A1A1A),
+    sky = Color(0xFF3A3A3A), skyDark = Color(0xFF1F1F1F), skySoft = Color(0xFFE9E9E9),
+    onSkySoft = Color(0xFF111111),
+    rose = Color(0xFF6B6B6B), roseDark = Color(0xFF484848), roseSoft = Color(0xFFECECEC),
+    onRoseSoft = Color(0xFF161616),
+    violet = Color(0xFF262626), violetDark = Color(0xFF111111), violetSoft = Color(0xFFE7E7E7),
+    onVioletSoft = Color(0xFF111111),
+    red = Color(0xFFB3261E), onRed = Color(0xFFFFFFFF), redDark = Color(0xFF8C1D18),
+    redSoft = Color(0xFFF3E7E6), onRedSoft = Color(0xFF5E1315),
+    lip = Color(0xFFD9D9D9), cardBorder = Color(0xFFDEDEDE), navBorder = Color(0xFFDEDEDE),
 )
 
 private val DarkBrand = BrandColors(
-    green = Color(0xFF4ED47C), onGreen = Color(0xFF06301A), greenDark = Color(0xFF2B9F55),
-    greenSoft = Color(0xFF1B4529), onGreenSoft = Color(0xFFBDF5CE),
-    yellow = Color(0xFFFFCE4A), onYellow = Color(0xFF3D2C00), yellowDark = Color(0xFFC99912),
-    yellowSoft = Color(0xFF3F330F), onYellowSoft = Color(0xFFFFE9A8),
-    orange = Color(0xFFFF9A45), orangeDark = Color(0xFFC96A16), orangeSoft = Color(0xFF44290F),
-    onOrangeSoft = Color(0xFFFFD9B8),
-    sky = Color(0xFF45B8F5), skyDark = Color(0xFF1F86C0), skySoft = Color(0xFF123247),
-    onSkySoft = Color(0xFFBFE6FF),
-    rose = Color(0xFFFF6B8B), roseDark = Color(0xFFC94464), roseSoft = Color(0xFF451B27),
-    onRoseSoft = Color(0xFFFFC9D6),
-    violet = Color(0xFFA483FF), violetDark = Color(0xFF7654D6), violetSoft = Color(0xFF2C1F52),
-    onVioletSoft = Color(0xFFDDD0FF),
-    red = Color(0xFFFF6B6F), onRed = Color(0xFF3A0608), redDark = Color(0xFFC44145),
+    green = Color(0xFFFFFFFF), onGreen = Color(0xFF111111), greenDark = Color(0xFFBDBDBD),
+    greenSoft = Color(0xFF2A2A2A), onGreenSoft = Color(0xFFFFFFFF),
+    yellow = Color(0xFFCFCFCF), onYellow = Color(0xFF111111), yellowDark = Color(0xFF9A9A9A),
+    yellowSoft = Color(0xFF333333), onYellowSoft = Color(0xFFFFFFFF),
+    orange = Color(0xFFB5B5B5), orangeDark = Color(0xFF8A8A8A), orangeSoft = Color(0xFF2E2E2E),
+    onOrangeSoft = Color(0xFFFFFFFF),
+    sky = Color(0xFFD6D6D6), skyDark = Color(0xFF9E9E9E), skySoft = Color(0xFF262626),
+    onSkySoft = Color(0xFFFFFFFF),
+    rose = Color(0xFFABABAB), roseDark = Color(0xFF7D7D7D), roseSoft = Color(0xFF2B2B2B),
+    onRoseSoft = Color(0xFFFFFFFF),
+    violet = Color(0xFFE8E8E8), violetDark = Color(0xFFB0B0B0), violetSoft = Color(0xFF303030),
+    onVioletSoft = Color(0xFFFFFFFF),
+    red = Color(0xFFFF8A80), onRed = Color(0xFF3A0608), redDark = Color(0xFFC44145),
     redSoft = Color(0xFF4A1B1D), onRedSoft = Color(0xFFFFC9CA),
-    lip = Color(0xFF24312A), cardBorder = Color(0xFF24332B), navBorder = Color(0xFF223129),
+    lip = Color(0xFF2E2E2E), cardBorder = Color(0xFF333333), navBorder = Color(0xFF333333),
 )
 
 val LocalBrand = staticCompositionLocalOf { LightBrand }
@@ -266,16 +267,17 @@ private data class PaletteSpec(
 )
 
 private val UnitPalettes = listOf(
-    PaletteSpec(0xFFD8F6E0, 0xFF0B3A1C, 0xFF1F9645, 0xFF183F27, 0xFFB4F2C8, 0xFF4ED47C),
-    PaletteSpec(0xFFD8F0FF, 0xFF093651, 0xFF1484C2, 0xFF123247, 0xFFBFE6FF, 0xFF45B8F5),
-    PaletteSpec(0xFFECE3FF, 0xFF2D1568, 0xFF6B3FD4, 0xFF2C1F52, 0xFFDDD0FF, 0xFFA483FF),
-    PaletteSpec(0xFFFFE8D3, 0xFF5A2B00, 0xFFD96A0E, 0xFF44290F, 0xFFFFD9B8, 0xFFFFA04F),
-    PaletteSpec(0xFFFFDFE7, 0xFF5C1024, 0xFFD93A5E, 0xFF451B27, 0xFFFFC9D6, 0xFFFF7391),
-    PaletteSpec(0xFFD3F3EF, 0xFF063B37, 0xFF0E8A80, 0xFF0F3A36, 0xFFB6F0EA, 0xFF3CCFC3),
-    PaletteSpec(0xFFFFF1CC, 0xFF573D00, 0xFFD99E00, 0xFF3F330F, 0xFFFFE9A8, 0xFFFFCE4A),
-    PaletteSpec(0xFFE0E4FF, 0xFF1A2260, 0xFF4453C4, 0xFF212A5C, 0xFFCBD2FF, 0xFF8A97FF),
-    PaletteSpec(0xFFE8F5CC, 0xFF2B3D06, 0xFF66871A, 0xFF2A3A10, 0xFFD8F0A2, 0xFFA5CC4C),
-    PaletteSpec(0xFFFFE3DC, 0xFF571C11, 0xFFCC4B34, 0xFF4A1E15, 0xFFFFC9BE, 0xFFFF8B72),
+    // Greyscale ramp (no coloured accents anywhere in the app).
+    PaletteSpec(0xFFECECEC, 0xFF111111, 0xFF111111, 0xFF262626, 0xFFFFFFFF, 0xFFFFFFFF),
+    PaletteSpec(0xFFE2E2E2, 0xFF161616, 0xFF2B2B2B, 0xFF2E2E2E, 0xFFFFFFFF, 0xFFD6D6D6),
+    PaletteSpec(0xFFD8D8D8, 0xFF1A1A1A, 0xFF3A3A3A, 0xFF363636, 0xFFFFFFFF, 0xFFCFCFCF),
+    PaletteSpec(0xFFCFCFCF, 0xFF161616, 0xFF484848, 0xFF3D3D3D, 0xFFFFFFFF, 0xFFC2C2C2),
+    PaletteSpec(0xFFC6C6C6, 0xFF111111, 0xFF555555, 0xFF454545, 0xFFFFFFFF, 0xFFB5B5B5),
+    PaletteSpec(0xFFBBBBBB, 0xFF111111, 0xFF666666, 0xFF4D4D4D, 0xFFFFFFFF, 0xFFABABAB),
+    PaletteSpec(0xFFB1B1B1, 0xFF111111, 0xFF737373, 0xFF555555, 0xFF111111, 0xFF9E9E9E),
+    PaletteSpec(0xFFA8A8A8, 0xFF111111, 0xFF808080, 0xFF5E5E5E, 0xFF111111, 0xFF8A8A8A),
+    PaletteSpec(0xFF9E9E9E, 0xFF111111, 0xFF8C8C8C, 0xFF666666, 0xFF111111, 0xFF7A7A7A),
+    PaletteSpec(0xFF949494, 0xFF111111, 0xFF9A9A9A, 0xFF707070, 0xFF111111, 0xFF6E6E6E),
 )
 
 fun unitPalette(index: Int, dark: Boolean): UnitPalette {

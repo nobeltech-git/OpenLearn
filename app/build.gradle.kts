@@ -14,8 +14,8 @@ android {
         applicationId = "com.openlearn.app"
         minSdk = 29
         targetSdk = 36
-        versionCode = 3
-        versionName = "1.2.0"
+        versionCode = 4
+        versionName = "1.2.1"
 
         // The app ships 64-bit ARM native code only. It contains no 32-bit libraries.
         ndk {

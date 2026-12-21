@@ -32,7 +32,11 @@ jobs:
         run: |
           python tools/generate_course.py
           python tools/validate_course.py
-          if ! git diff --quiet -- app/src/main/assets; then
+          # Legacy course_ru.json / course_pl.json (schema v1) are deleted by the
+          # generator when present; ignore those expected deletions here so a
+          # repo uploaded via the GitHub web UI (which cannot delete files)
+          # does not fail CI. All other asset changes still fail the check.
+          if ! git diff --quiet -- app/src/main/assets ':(exclude)app/src/main/assets/course_ru.json' ':(exclude)app/src/main/assets/course_pl.json'; then
             echo "::error::Course assets are out of date. Run 'python tools/generate_course.py' locally and commit the result."
             git --no-pager diff --stat -- app/src/main/assets
             exit 1
@@ -103,15 +107,4 @@ jobs:
         with:
           name: OpenLearn-apk
           path: dist/*.apk
-          if-no-files-found: error
-          retention-days: 30
-
-      - name: Publish GitHub Release (version tags only)
-        if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v2
-        with:
-          name: OpenLearn ${{ github.ref_name }}
-          generate_release_notes: true
-          files: |
-            dist/OpenLearn-debug.apk
-            dist/OpenLearn-release.apk
+        

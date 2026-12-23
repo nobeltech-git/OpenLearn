@@ -303,6 +303,11 @@ private fun FeedbackPanel(
         haptics.performHapticFeedback(
             if (correct) HapticFeedbackType.Confirm else HapticFeedbackType.Reject,
         )
+        if (correct) {
+            com.openlearn.app.audio.SoundFx.playCorrect(run.combo)
+        } else {
+            com.openlearn.app.audio.SoundFx.playWrong()
+        }
     }
 
     Surface(

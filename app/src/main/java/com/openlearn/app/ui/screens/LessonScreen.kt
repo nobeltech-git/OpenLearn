@@ -228,6 +228,9 @@ fun LessonScreen(
             progress = run.index.toFloat() / total,
             hearts = state.progress.hearts,
             onClose = { showExitDialog = true },
+            translator = {
+                TranslatorButton(state = state, course = course, t = t, viewModel = viewModel)
+            },
         )
         Box(
             modifier = Modifier
@@ -408,7 +411,12 @@ private fun MissingExercise(run: LessonRun, t: Strings, onContinue: () -> Unit) 
 }
 
 @Composable
-fun LessonTopBar(progress: Float, hearts: Int, onClose: () -> Unit) {
+fun LessonTopBar(
+    progress: Float,
+    hearts: Int,
+    onClose: () -> Unit,
+    translator: (@Composable () -> Unit)? = null,
+) {
     val brand = LocalBrand.current
     val lowHearts = hearts <= 1
     val pulse = rememberInfiniteTransition(label = "heartPulse")
@@ -441,6 +449,10 @@ fun LessonTopBar(progress: Float, hearts: Int, onClose: () -> Unit) {
             trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
             height = 16.dp,
         )
+        if (translator != null) {
+            Spacer(Modifier.width(10.dp))
+            translator()
+        }
         Spacer(Modifier.width(12.dp))
         StatPill(
             icon = AppIcons.Heart,

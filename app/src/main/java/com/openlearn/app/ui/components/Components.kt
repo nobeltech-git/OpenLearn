@@ -178,7 +178,10 @@ fun ChunkyButton(
                     indication = null,
                     enabled = enabled,
                     role = Role.Button,
-                    onClick = onClick,
+                    onClick = {
+                        com.openlearn.app.audio.SoundFx.playClick()
+                        onClick()
+                    },
                 )
                 .padding(horizontal = horizontalPadding),
             contentAlignment = Alignment.Center,

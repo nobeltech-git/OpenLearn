@@ -143,6 +143,25 @@ class Strings(val lang: String) {
     val backupError = s("Не удалось прочитать этот файл", "Nie udało się odczytać tego pliku")
     val debugMenuTitle = s("Секретное меню (debug)", "Sekretne menu (debug)")
 
+    val translatorTitle = s("Переводчик", "Tłumacz")
+    val translatorHint = s(
+        "Работает офлайн по словарю курса. Произношение озвучит голос телефона.",
+        "Działa offline na słowniku kursu. Wymowę przeczyta głos telefonu."
+    )
+    val translatorInputHint = s("Введи слово или фразу…", "Wpisz słowo lub zwrot…")
+    val translatorButton = s("Перевести", "Przetłumacz")
+    fun translatorLeft(left: Int, total: Int): String =
+        s("Осталось переводов сегодня: $left из $total", "Zostało tłumaczeń na dziś: $left z $total")
+    val translatorNoTries = s(
+        "Лимит на сегодня исчерпан. Завтра попытки обновятся.",
+        "Limit na dziś wyczerpany. Próby odnowią się jutro."
+    )
+    val translatorNotFound = s(
+        "Такого слова нет в словаре курса — попробуй другое.",
+        "Nie ma takiego słowa w słowniku kursu — spróbuj innego."
+    )
+    val translatorListen = s("Слушать", "Posłuchaj")
+
     // ------------------------------------------------------------------ home
     fun greeting(hour: Int): String = when {
         hour < 5 -> s("Доброй ночи!", "Dobrej nocy!")
@@ -247,7 +266,7 @@ class Strings(val lang: String) {
         "OpenLearn — офлайн-тренажёр языков. Четыре курса: английский с русского, польский с русского, английский с польского и русский с польского. В каждом — 550 уроков, 50 разделов, 5 уровней и 4600 упражнений. Весь прогресс хранится только на этом устройстве.",
         "OpenLearn to offline'owy trener języków. Cztery kursy: angielski z rosyjskiego, polski z rosyjskiego, angielski z polskiego i rosyjski z polskiego. W każdym — 550 lekcji, 50 sekcji, 5 poziomów i 4600 zadań. Cały postęp jest przechowywany tylko na tym urządzeniu."
     )
-    val versionLabel = s("Версия 1.2.2 · Android 10+ · 64-bit", "Wersja 1.2.2 · Android 10+ · 64-bit")
+    val versionLabel = s("Версия 1.2.3 · Android 10+ · 64-bit", "Wersja 1.2.3 · Android 10+ · 64-bit")
     val chooseLevelTitle = s("Выбери уровень обучения", "Wybierz poziom nauki")
     val chooseLevelHint = s(
         "Уроки выбранного уровня откроются сразу. Прогресс и достижения сохранятся.",

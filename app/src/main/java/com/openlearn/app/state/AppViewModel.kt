@@ -100,9 +100,15 @@ data class UiState(
     val lesson: LessonRun? = null,
     val remindersEnabled: Boolean = true,
     val showReminderPrompt: Boolean = false,
+    val translatorLeft: Int = 5,
+    val translatorDate: String = "",
 )
 
 class AppViewModel(application: Application) : AndroidViewModel(application) {
+    companion object {
+        const val TRANSLATOR_DAILY_LIMIT = 5
+    }
+
     private val repository = CourseRepository(application)
     private val store = ProgressStore(application)
     private var loadJob: Job? = null
@@ -124,6 +130,15 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     private val initialLanguage = if (settings.onboarded) initialInfo.uiLanguage else deviceLanguage
     private val initialOnboardingCourse = CourseCatalog.defaultForLanguage(deviceLanguage)
 
+    private val translatorInitialLeft: Int = run {
+        val (date, used) = store.loadTranslatorState()
+        if (date == LocalDate.now().toString()) {
+            (TRANSLATOR_DAILY_LIMIT - used).coerceIn(0, TRANSLATOR_DAILY_LIMIT)
+        } else {
+            TRANSLATOR_DAILY_LIMIT
+        }
+    }
+
     private val _state = MutableStateFlow(
         UiState(
             onboarded = settings.onboarded,
@@ -134,6 +149,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             onboardingLevel = initialProgress.levelIndex,
             onboardingGoal = 20,
             remindersEnabled = settings.reminders,
+            translatorLeft = translatorInitialLeft,
+            translatorDate = LocalDate.now().toString(),
         )
     )
     val state: StateFlow<UiState> = _state.asStateFlow()
@@ -342,7 +359,35 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     fun selectTab(tab: Tab) {
         refreshHearts()
+        refreshTranslator()
         _state.value = _state.value.copy(tab = tab)
+    }
+
+    // ------------------------------------------------------------------ translator allowance
+
+    /** Normalizes the daily translator allowance (refills after a new day). */
+    fun refreshTranslator() {
+        val today = LocalDate.now().toString()
+        val current = _state.value
+        if (current.translatorDate != today) {
+            store.saveTranslatorState(today, 0)
+            _state.value = current.copy(
+                translatorLeft = TRANSLATOR_DAILY_LIMIT,
+                translatorDate = today,
+            )
+        }
+    }
+
+    /** Spends one translator try. Returns false when today's limit is exhausted. */
+    fun translatorTryConsume(): Boolean {
+        refreshTranslator()
+        val current = _state.value
+        val left = current.translatorLeft.coerceIn(0, TRANSLATOR_DAILY_LIMIT)
+        if (left <= 0) return false
+        val newLeft = left - 1
+        store.saveTranslatorState(current.translatorDate, TRANSLATOR_DAILY_LIMIT - newLeft)
+        _state.value = current.copy(translatorLeft = newLeft)
+        return true
     }
 
     /** Switches to another course (e.g. from English to Polish). Each course keeps its own progress. */

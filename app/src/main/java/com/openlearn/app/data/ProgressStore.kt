@@ -78,6 +78,17 @@ class ProgressStore(context: Context) {
         prefs.edit().putLong("lastLessonAt", now).commit()
     }
 
+    /** Translator daily allowance: (cursor date, tries used today). */
+    fun loadTranslatorState(): Pair<String, Int> =
+        (prefs.getString("translatorDate", "") ?: "") to prefs.getInt("translatorUsed", 0)
+
+    fun saveTranslatorState(date: String, used: Int) {
+        prefs.edit()
+            .putString("translatorDate", date)
+            .putInt("translatorUsed", used)
+            .commit()
+    }
+
     fun loadProgress(courseId: String): ProgressData {
         val raw = prefs.getString(progressKey(courseId), null) ?: return ProgressData()
         return try {

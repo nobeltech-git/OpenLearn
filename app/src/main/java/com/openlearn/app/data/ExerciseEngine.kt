@@ -1,17 +1,27 @@
 package com.openlearn.app.data
 
 import com.openlearn.app.model.Item
+import java.text.Normalizer
 import java.util.Locale
 import kotlin.random.Random
 
 data class BankToken(val id: Int, val text: String)
 
 object ExerciseEngine {
-    /** Normalizes answers and tokens: case, punctuation, apostrophes and extra spaces are ignored. */
+    /**
+     * Normalizes answers and tokens: case, punctuation, apostrophes, extra spaces AND
+     * diacritics are ignored, so typing `c` counts for `ć`, `l` for `ł`, `e` for `ё`, etc.
+     */
     fun normalize(text: String): String {
-        val cleaned = text.lowercase(Locale.ROOT)
+        val lowered = text.lowercase(Locale.ROOT)
             .replace('’', '\'')
             .replace('‘', '\'')
+            // Letters that do not decompose under NFD:
+            .replace('ł', 'l').replace('ø', 'o').replace('đ', 'd')
+            .replace("æ", "ae").replace("œ", "oe").replace("ß", "ss")
+        val decomposed = Normalizer.normalize(lowered, Normalizer.Form.NFD)
+        val cleaned = decomposed
+            .replace(Regex("\\p{Mn}+"), "")
             .replace(Regex("[^\\p{L}\\p{N}]+"), " ")
             .replace(Regex("\\s+"), " ")
             .trim()

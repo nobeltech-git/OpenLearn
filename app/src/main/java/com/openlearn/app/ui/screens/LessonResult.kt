@@ -82,6 +82,7 @@ fun LessonCompleteScreen(
     val pop = remember { Animatable(0.4f) }
     LaunchedEffect(Unit) {
         pop.animateTo(1f, animationSpec = spring(dampingRatio = 0.42f, stiffness = 280f))
+        com.openlearn.app.audio.SoundFx.playComplete()
     }
 
     Box(modifier = Modifier.fillMaxSize()) {

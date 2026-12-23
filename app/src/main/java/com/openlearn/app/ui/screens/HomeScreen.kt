@@ -270,6 +270,8 @@ private fun HomeTopArea(
                 compact = true,
                 modifier = Modifier.clickable(onClick = onHeartsClick),
             )
+            Spacer(Modifier.width(2.dp))
+            TranslatorButton(state = state, course = course, t = t, viewModel = viewModel)
         }
 
         Spacer(Modifier.height(6.dp))

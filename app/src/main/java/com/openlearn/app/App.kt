@@ -78,6 +78,7 @@ import com.openlearn.app.ui.screens.HomeScreen
 import com.openlearn.app.ui.screens.LessonScreen
 import com.openlearn.app.ui.screens.OnboardingScreen
 import com.openlearn.app.ui.screens.PracticeScreen
+import com.openlearn.app.ui.screens.ShopScreen
 import com.openlearn.app.ui.screens.ProfileScreen
 import com.openlearn.app.ui.theme.LocalBrand
 import com.openlearn.app.ui.theme.OpenLearnTheme
@@ -263,6 +264,7 @@ private fun MainShell(
     val entries = listOf(
         NavEntry(Tab.HOME, AppIcons.Home),
         NavEntry(Tab.PRACTICE, AppIcons.Practice),
+        NavEntry(Tab.SHOP, AppIcons.Bag),
         NavEntry(Tab.PROFILE, AppIcons.Profile),
     )
     BackHandler(enabled = state.tab != Tab.HOME) { viewModel.selectTab(Tab.HOME) }
@@ -297,6 +299,12 @@ private fun MainShell(
                     onRequestReminders = onRequestReminders,
                 )
                 Tab.PRACTICE -> PracticeScreen(
+                    state = state,
+                    course = course,
+                    t = t,
+                    viewModel = viewModel,
+                )
+                Tab.SHOP -> ShopScreen(
                     state = state,
                     course = course,
                     t = t,
@@ -350,6 +358,7 @@ private fun BottomNav(
                 val label = when (entry.tab) {
                     Tab.HOME -> t.navLearn
                     Tab.PRACTICE -> t.navPractice
+                    Tab.SHOP -> t.navShop
                     Tab.PROFILE -> t.navProfile
                 }
                 val pill by animateColorAsState(

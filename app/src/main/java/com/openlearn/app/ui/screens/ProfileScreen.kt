@@ -573,107 +573,6 @@ fun ProfileScreen(
             }
         }
 
-        item(key = "profile_shop") {
-            Column {
-                SectionTitle(text = t.shopTitle)
-                Spacer(Modifier.height(10.dp))
-                PlayCard(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(26.dp),
-                    contentPadding = PaddingValues(16.dp),
-                ) {
-                    Text(
-                        text = t.shopDesc,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        text = "${progress.xp} XP",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Black,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                    Spacer(Modifier.height(12.dp))
-                    val shopItems = listOf(
-                        ShopItem(
-                            icon = AppIcons.Heart,
-                            title = t.shopInfinity,
-                            desc = t.shopInfinityDesc,
-                            cost = 1000,
-                            owned = progress.infinityHearts,
-                            featured = true,
-                            onBuy = { viewModel.buyInfinityHearts() },
-                        ),
-                        ShopItem(
-                            icon = AppIcons.Heart,
-                            title = t.shopHeartsRefill,
-                            desc = t.shopHeartsRefillDesc,
-                            cost = 100,
-                            owned = false,
-                            onBuy = { viewModel.buyHeartRefill() },
-                        ),
-                        ShopItem(
-                            icon = AppIcons.Gem,
-                            title = t.shopGems,
-                            desc = t.shopGemsDesc,
-                            cost = 300,
-                            owned = false,
-                            onBuy = { viewModel.buyGems(500, 300) },
-                        ),
-                        ShopItem(
-                            icon = AppIcons.Flame,
-                            title = t.shopStreak,
-                            desc = t.shopStreakDesc,
-                            cost = 250,
-                            owned = false,
-                            onBuy = { viewModel.buyStreakDay() },
-                        ),
-                        ShopItem(
-                            icon = AppIcons.Trash,
-                            title = t.shopClearMistakes,
-                            desc = t.shopClearMistakesDesc,
-                            cost = 150,
-                            owned = false,
-                            onBuy = { viewModel.buyClearMistakes() },
-                        ),
-                        ShopItem(
-                            icon = AppIcons.CheckCircle,
-                            title = t.shopUnlock,
-                            desc = t.shopUnlockDesc,
-                            cost = 400,
-                            owned = false,
-                            onBuy = { viewModel.buyUnlockNext(5, 400) },
-                        ),
-                    )
-                    shopItems.forEachIndexed { index, item ->
-                        ShopRow(
-                            item = item,
-                            xp = progress.xp,
-                            t = t,
-                            onBuy = {
-                                val ok = item.onBuy()
-                                if (ok) {
-                                    com.openlearn.app.audio.SoundFx.playCorrect(3)
-                                }
-                                Toast.makeText(
-                                    context,
-                                    if (ok) t.shopBought else t.shopNotEnough,
-                                    Toast.LENGTH_SHORT,
-                                ).show()
-                            },
-                        )
-                        if (index != shopItems.lastIndex) {
-                            HorizontalDivider(
-                                modifier = Modifier.padding(vertical = 10.dp),
-                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-                            )
-                        }
-                    }
-                }
-            }
-        }
-
         item(key = "profile_backup") {
             Column {
                 SectionTitle(text = t.backupTitle)
@@ -800,7 +699,7 @@ fun ProfileScreen(
     }
 }
 
-private data class ShopItem(
+data class ShopItem(
     val icon: ImageVector,
     val title: String,
     val desc: String,
@@ -811,7 +710,7 @@ private data class ShopItem(
 )
 
 @Composable
-private fun ShopRow(
+fun ShopRow(
     item: ShopItem,
     xp: Int,
     t: Strings,

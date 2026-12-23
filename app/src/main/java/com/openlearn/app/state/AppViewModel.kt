@@ -24,7 +24,7 @@ import java.util.Locale
 import kotlin.math.max
 import kotlin.math.min
 
-enum class Tab { HOME, PRACTICE, PROFILE }
+enum class Tab { HOME, PRACTICE, SHOP, PROFILE }
 
 enum class LessonPhase { ANSWERING, CORRECT, WRONG, OUT_OF_HEARTS, COMPLETED }
 

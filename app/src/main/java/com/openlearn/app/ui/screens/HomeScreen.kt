@@ -265,7 +265,7 @@ private fun HomeTopArea(
             )
             StatPill(
                 icon = AppIcons.Heart,
-                value = progress.hearts.toString(),
+                value = if (progress.infinityHearts) "∞" else progress.hearts.toString(),
                 iconColor = brand.rose,
                 compact = true,
                 modifier = Modifier.clickable(onClick = onHeartsClick),

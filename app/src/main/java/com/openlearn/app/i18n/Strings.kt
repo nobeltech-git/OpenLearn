@@ -143,6 +143,26 @@ class Strings(val lang: String) {
     val backupError = s("Не удалось прочитать этот файл", "Nie udało się odczytać tego pliku")
     val debugMenuTitle = s("Секретное меню (debug)", "Sekretne menu (debug)")
 
+    val shopTitle = s("Магазин", "Sklep")
+    val shopDesc = s("Трать XP на улучшения. XP начисляют уроки.", "Wydawaj XP na ulepszenia. XP dają lekcje.")
+    val shopInfinity = s("Бесконечные сердца", "Nieskończone serca")
+    val shopInfinityDesc = s("Навсегда: сердца никогда не заканчиваются", "Na zawsze: serca nigdy się nie kończą")
+    val shopOwned = s("Куплено", "Kupiono")
+    val shopHeartsRefill = s("Полные сердца сейчас", "Pełne serca teraz")
+    val shopHeartsRefillDesc = s("Мгновенно восстановить все 5 сердец", "Natychmiast odnów wszystkie 5 serc")
+    val shopGems = s("+500 кристаллов", "+500 kryształów")
+    val shopGemsDesc = s("Кристаллы для восстановления сердец", "Kryształy do odnawiania serc")
+    val shopStreak = s("+1 день к серии", "+1 dzień do serii")
+    val shopStreakDesc = s("Серия вырастет на один день", "Seria wzrośnie o jeden dzień")
+    val shopClearMistakes = s("Сбросить все ошибки", "Wyczyść wszystkie błędy")
+    val shopClearMistakesDesc = s("Список слабых слов станет пустым", "Lista słabych słów będzie pusta")
+    val shopUnlock = s("Открыть +5 уроков", "Odblokuj +5 lekcji")
+    val shopUnlockDesc = s("Пропусти вперёд пять уроков пути", "Pomiń pięć kolejnych lekcji")
+    val shopBuy = s("Купить", "Kup")
+    val shopNotEnough = s("Не хватает XP", "Za mało XP")
+    val shopBought = s("Куплено!", "Kupiono!")
+    val unlimitedLives = s("Бесконечность", "Nieskończoność")
+
     val translatorTitle = s("Переводчик", "Tłumacz")
     val translatorHint = s(
         "Работает офлайн по словарю курса. Произношение озвучит голос телефона.",
@@ -266,7 +286,7 @@ class Strings(val lang: String) {
         "OpenLearn — офлайн-тренажёр языков. Четыре курса: английский с русского, польский с русского, английский с польского и русский с польского. В каждом — 550 уроков, 50 разделов, 5 уровней и 4600 упражнений. Весь прогресс хранится только на этом устройстве.",
         "OpenLearn to offline'owy trener języków. Cztery kursy: angielski z rosyjskiego, polski z rosyjskiego, angielski z polskiego i rosyjski z polskiego. W każdym — 550 lekcji, 50 sekcji, 5 poziomów i 4600 zadań. Cały postęp jest przechowywany tylko na tym urządzeniu."
     )
-    val versionLabel = s("Версия 1.2.3 · Android 10+ · 64-bit", "Wersja 1.2.3 · Android 10+ · 64-bit")
+    val versionLabel = s("Версия 1.2.4 · Android 10+ · 64-bit", "Wersja 1.2.4 · Android 10+ · 64-bit")
     val chooseLevelTitle = s("Выбери уровень обучения", "Wybierz poziom nauki")
     val chooseLevelHint = s(
         "Уроки выбранного уровня откроются сразу. Прогресс и достижения сохранятся.",

@@ -1,6 +1,9 @@
 package com.openlearn.app.ui.screens
 
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -36,6 +39,7 @@ import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -107,6 +111,7 @@ fun OnboardingScreen(
                     selected = state.onboardingLanguage,
                     loading = loading,
                     t = t,
+                    viewModel = viewModel,
                     onSelect = viewModel::setOnboardingLanguage,
                     onNext = { viewModel.setOnboardingStep(1) },
                 )
@@ -182,9 +187,29 @@ private fun LanguageStep(
     selected: String,
     loading: Boolean,
     t: Strings,
+    viewModel: AppViewModel,
     onSelect: (String) -> Unit,
     onNext: () -> Unit,
 ) {
+    val brand = LocalBrand.current
+    val context = LocalContext.current
+    // Import on the very first setup page: restores the backup and goes
+    // straight into the app (onboarding is skipped, nothing gets overwritten).
+    val importLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri != null) {
+            val ok = try {
+                val text = context.contentResolver.openInputStream(uri)?.use { input ->
+                    input.readBytes().toString(Charsets.UTF_8)
+                } ?: ""
+                viewModel.importProgressBackup(text)
+            } catch (_: Exception) {
+                false
+            }
+            Toast.makeText(context, if (ok) t.backupDone else t.backupError, Toast.LENGTH_SHORT).show()
+        }
+    }
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -260,6 +285,24 @@ private fun LanguageStep(
             trailingIcon = AppIcons.ArrowRight,
             onClick = onNext,
             enabled = !loading,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Spacer(Modifier.height(10.dp))
+        ChunkyButton(
+            text = t.backupImport,
+            icon = AppIcons.Refresh,
+            onClick = { importLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) },
+            containerColor = MaterialTheme.colorScheme.surface,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+            shadowColor = brand.lip,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Spacer(Modifier.height(8.dp))
+        Text(
+            text = t.backupDesc,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth(),
         )
         Spacer(Modifier.height(8.dp))

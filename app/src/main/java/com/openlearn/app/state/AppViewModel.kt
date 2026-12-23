@@ -317,6 +317,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         if (p.dailyDate != today) {
             p = p.copy(dailyDate = today, dailyXp = 0)
         }
+        if (p.infinityHearts) {
+            return p.copy(hearts = ProgressData.MAX_HEARTS, heartRefillAt = 0L)
+        }
         if (p.hearts >= ProgressData.MAX_HEARTS) {
             return p.copy(hearts = ProgressData.MAX_HEARTS, heartRefillAt = 0L)
         }
@@ -561,7 +564,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             _state.value = _state.value.copy(progress = progress)
             store.saveProgress(currentCourseId, progress)
         }
-        val phase = if (progress.hearts <= 0) LessonPhase.OUT_OF_HEARTS else LessonPhase.ANSWERING
+        val phase = if (progress.hearts <= 0 && !progress.infinityHearts) LessonPhase.OUT_OF_HEARTS else LessonPhase.ANSWERING
         _state.value = _state.value.copy(
             lesson = LessonRun(lesson = active, phase = phase),
         )
@@ -586,7 +589,11 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             }
         } else {
             val normalized = normalize(_state.value.progress, now)
-            var hearts = max(0, normalized.hearts - 1)
+            var hearts = if (normalized.infinityHearts) {
+                ProgressData.MAX_HEARTS
+            } else {
+                max(0, normalized.hearts - 1)
+            }
             var refillAt = normalized.heartRefillAt
             if (hearts < ProgressData.MAX_HEARTS && refillAt == 0L) {
                 refillAt = now + HEART_REFILL_MS
@@ -635,7 +642,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             completeLesson(run)
             return
         }
-        if (_state.value.progress.hearts <= 0) {
+        if (_state.value.progress.hearts <= 0 && !_state.value.progress.infinityHearts) {
             _state.value = _state.value.copy(lesson = run.copy(phase = LessonPhase.OUT_OF_HEARTS))
             return
         }
@@ -733,8 +740,17 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     fun importProgressBackup(json: String): Boolean {
         if (!store.importBackup(json)) return false
         settings = store.loadSettings()
-        val info = CourseCatalog.byId(settings.courseId)
-        if (CourseCatalog.courses.none { it.id == settings.courseId }) return false
+        // Never reject after a successful restore: fall back to the default course id.
+        val safeCourseId = if (CourseCatalog.courses.any { it.id == settings.courseId }) {
+            settings.courseId
+        } else {
+            "en_ru"
+        }
+        val info = CourseCatalog.byId(safeCourseId)
+        if (safeCourseId != settings.courseId) {
+            settings = settings.copy(courseId = safeCourseId)
+            store.saveSettings(settings)
+        }
         currentCourseId = info.id
         profiles.clear()
         val backupCourseId = info.id
@@ -749,6 +765,63 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         )
         ReminderScheduler.sync(getApplication(), settings.reminders && settings.onboarded)
         loadCourse(backupCourseId, clearCourse = false)
+        return true
+    }
+
+    // ------------------------------------------------------------------ shop
+
+    /** Infinity Hearts: permanent unlimited lives for 1000 XP. */
+    fun buyInfinityHearts(): Boolean {
+        val p = _state.value.progress
+        if (p.infinityHearts || p.xp < 1000) return false
+        updateProgress {
+            it.copy(xp = it.xp - 1000, infinityHearts = true, hearts = ProgressData.MAX_HEARTS, heartRefillAt = 0L)
+        }
+        return true
+    }
+
+    fun buyHeartRefill(): Boolean {
+        val p = _state.value.progress
+        if (p.xp < 100) return false
+        updateProgress {
+            it.copy(xp = it.xp - 100, hearts = ProgressData.MAX_HEARTS, heartRefillAt = 0L)
+        }
+        return true
+    }
+
+    fun buyGems(amount: Int, cost: Int): Boolean {
+        val p = _state.value.progress
+        if (p.xp < cost) return false
+        updateProgress { it.copy(xp = it.xp - cost, gems = it.gems + amount) }
+        return true
+    }
+
+    fun buyStreakDay(): Boolean {
+        val p = _state.value.progress
+        if (p.xp < 250) return false
+        updateProgress {
+            it.copy(xp = it.xp - 250, streak = it.streak + 1, lastActiveDate = LocalDate.now().toString())
+        }
+        return true
+    }
+
+    fun buyClearMistakes(): Boolean {
+        val p = _state.value.progress
+        if (p.xp < 150) return false
+        updateProgress { it.copy(xp = it.xp - 150, mistakes = emptyMap()) }
+        return true
+    }
+
+    fun buyUnlockNext(count: Int, cost: Int): Boolean {
+        val course = _state.value.course ?: return false
+        val p = _state.value.progress
+        if (p.xp < cost) return false
+        updateProgress {
+            it.copy(
+                xp = it.xp - cost,
+                maxUnlocked = min(course.totalLessons - 1, it.maxUnlocked + count),
+            )
+        }
         return true
     }
 

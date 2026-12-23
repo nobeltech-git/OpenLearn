@@ -573,6 +573,107 @@ fun ProfileScreen(
             }
         }
 
+        item(key = "profile_shop") {
+            Column {
+                SectionTitle(text = t.shopTitle)
+                Spacer(Modifier.height(10.dp))
+                PlayCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(26.dp),
+                    contentPadding = PaddingValues(16.dp),
+                ) {
+                    Text(
+                        text = t.shopDesc,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = "${progress.xp} XP",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Black,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    val shopItems = listOf(
+                        ShopItem(
+                            icon = AppIcons.Heart,
+                            title = t.shopInfinity,
+                            desc = t.shopInfinityDesc,
+                            cost = 1000,
+                            owned = progress.infinityHearts,
+                            featured = true,
+                            onBuy = { viewModel.buyInfinityHearts() },
+                        ),
+                        ShopItem(
+                            icon = AppIcons.Heart,
+                            title = t.shopHeartsRefill,
+                            desc = t.shopHeartsRefillDesc,
+                            cost = 100,
+                            owned = false,
+                            onBuy = { viewModel.buyHeartRefill() },
+                        ),
+                        ShopItem(
+                            icon = AppIcons.Gem,
+                            title = t.shopGems,
+                            desc = t.shopGemsDesc,
+                            cost = 300,
+                            owned = false,
+                            onBuy = { viewModel.buyGems(500, 300) },
+                        ),
+                        ShopItem(
+                            icon = AppIcons.Flame,
+                            title = t.shopStreak,
+                            desc = t.shopStreakDesc,
+                            cost = 250,
+                            owned = false,
+                            onBuy = { viewModel.buyStreakDay() },
+                        ),
+                        ShopItem(
+                            icon = AppIcons.Trash,
+                            title = t.shopClearMistakes,
+                            desc = t.shopClearMistakesDesc,
+                            cost = 150,
+                            owned = false,
+                            onBuy = { viewModel.buyClearMistakes() },
+                        ),
+                        ShopItem(
+                            icon = AppIcons.CheckCircle,
+                            title = t.shopUnlock,
+                            desc = t.shopUnlockDesc,
+                            cost = 400,
+                            owned = false,
+                            onBuy = { viewModel.buyUnlockNext(5, 400) },
+                        ),
+                    )
+                    shopItems.forEachIndexed { index, item ->
+                        ShopRow(
+                            item = item,
+                            xp = progress.xp,
+                            t = t,
+                            onBuy = {
+                                val ok = item.onBuy()
+                                if (ok) {
+                                    com.openlearn.app.audio.SoundFx.playCorrect(3)
+                                }
+                                Toast.makeText(
+                                    context,
+                                    if (ok) t.shopBought else t.shopNotEnough,
+                                    Toast.LENGTH_SHORT,
+                                ).show()
+                            },
+                        )
+                        if (index != shopItems.lastIndex) {
+                            HorizontalDivider(
+                                modifier = Modifier.padding(vertical = 10.dp),
+                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
         item(key = "profile_backup") {
             Column {
                 SectionTitle(text = t.backupTitle)
@@ -696,6 +797,80 @@ fun ProfileScreen(
                 viewModel.resetProgress()
             },
         )
+    }
+}
+
+private data class ShopItem(
+    val icon: ImageVector,
+    val title: String,
+    val desc: String,
+    val cost: Int,
+    val owned: Boolean,
+    val featured: Boolean = false,
+    val onBuy: () -> Boolean,
+)
+
+@Composable
+private fun ShopRow(
+    item: ShopItem,
+    xp: Int,
+    t: Strings,
+    onBuy: () -> Unit,
+) {
+    val brand = LocalBrand.current
+    val canAfford = xp >= item.cost && !item.owned
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        IconBubble(
+            icon = item.icon,
+            containerColor = if (item.featured) {
+                MaterialTheme.colorScheme.inverseSurface
+            } else {
+                brand.roseSoft
+            },
+            contentColor = if (item.featured) {
+                MaterialTheme.colorScheme.inverseOnSurface
+            } else {
+                brand.rose
+            },
+            size = 44.dp,
+            iconSize = 22.dp,
+        )
+        Spacer(Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = item.title,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.ExtraBold,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Text(
+                text = item.desc,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Spacer(Modifier.width(8.dp))
+        Surface(
+            onClick = { if (canAfford) onBuy() },
+            shape = CircleShape,
+            color = when {
+                item.owned -> MaterialTheme.colorScheme.surfaceContainerHighest
+                canAfford -> MaterialTheme.colorScheme.inverseSurface
+                else -> MaterialTheme.colorScheme.surfaceContainerHighest
+            },
+            contentColor = when {
+                item.owned -> MaterialTheme.colorScheme.onSurfaceVariant
+                canAfford -> MaterialTheme.colorScheme.inverseOnSurface
+                else -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+            },
+        ) {
+            Text(
+                text = if (item.owned) t.shopOwned else "${item.cost} XP",
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Black,
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
+            )
+        }
     }
 }
 

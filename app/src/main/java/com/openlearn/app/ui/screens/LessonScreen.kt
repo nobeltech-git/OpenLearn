@@ -227,6 +227,7 @@ fun LessonScreen(
         LessonTopBar(
             progress = run.index.toFloat() / total,
             hearts = state.progress.hearts,
+            infinityHearts = state.progress.infinityHearts,
             onClose = { showExitDialog = true },
             translator = {
                 TranslatorButton(state = state, course = course, t = t, viewModel = viewModel)
@@ -416,6 +417,7 @@ fun LessonTopBar(
     hearts: Int,
     onClose: () -> Unit,
     translator: (@Composable () -> Unit)? = null,
+    infinityHearts: Boolean = false,
 ) {
     val brand = LocalBrand.current
     val lowHearts = hearts <= 1
@@ -456,7 +458,7 @@ fun LessonTopBar(
         Spacer(Modifier.width(12.dp))
         StatPill(
             icon = AppIcons.Heart,
-            value = hearts.toString(),
+            value = if (infinityHearts) "∞" else hearts.toString(),
             iconColor = if (lowHearts) brand.red else brand.rose,
             compact = true,
             modifier = if (lowHearts) {

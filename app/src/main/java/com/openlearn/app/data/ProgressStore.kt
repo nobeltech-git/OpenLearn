@@ -19,6 +19,7 @@ data class ProgressData(
     val mistakes: Map<String, Int> = emptyMap(),
     val hearts: Int = MAX_HEARTS,
     val heartRefillAt: Long = 0L,
+    val infinityHearts: Boolean = false,
     val totalAnswers: Int = 0,
     val correctAnswers: Int = 0,
     val perfectLessons: Int = 0,
@@ -128,7 +129,8 @@ class ProgressStore(context: Context) {
     /** Restores a backup produced by [exportBackup]. Returns true on success. */
     fun importBackup(json: String): Boolean {
         return try {
-            val root = JSONObject(json)
+            // Tolerate whitespace / BOM (files re-saved by editors often gain one).
+            val root = JSONObject(json.trim().trimStart('\uFEFF'))
             val courses = root.getJSONObject("courses")
             val edit = prefs.edit()
             val ids = courses.keys()
@@ -170,6 +172,7 @@ class ProgressStore(context: Context) {
             .put("mistakes", mistakes)
             .put("hearts", data.hearts)
             .put("heartRefillAt", data.heartRefillAt)
+            .put("infinityHearts", data.infinityHearts)
             .put("totalAnswers", data.totalAnswers)
             .put("correctAnswers", data.correctAnswers)
             .put("perfectLessons", data.perfectLessons)
@@ -202,6 +205,7 @@ class ProgressStore(context: Context) {
             mistakes = mistakes,
             hearts = o.optInt("hearts", ProgressData.MAX_HEARTS).coerceIn(0, ProgressData.MAX_HEARTS),
             heartRefillAt = o.optLong("heartRefillAt", 0L),
+            infinityHearts = o.optBoolean("infinityHearts", false),
             totalAnswers = o.optInt("totalAnswers", 0),
             correctAnswers = o.optInt("correctAnswers", 0),
             perfectLessons = o.optInt("perfectLessons", 0),
